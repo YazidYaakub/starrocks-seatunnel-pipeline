@@ -16,6 +16,22 @@ _Avoid_: new ETL, v2, the platform
 One scheduled pass of the Modern pipeline that copies only the documents created or changed since the previous Batch.
 _Avoid_: sync, load, job (a SeaTunnel job is how a Batch is carried out, not the Batch itself)
 
+**Cutoff**:
+The last-updated time up to which a Batch copies documents; the next Batch starts from it.
+_Avoid_: watermark (in prose for non-engineers), checkpoint, bookmark
+
+**Overlap window**:
+The short span before the previous Cutoff that each Batch reads again, so documents that land late are not skipped.
+_Avoid_: buffer, lookback, grace period
+
+**Late document**:
+A document whose last-updated time is earlier than a Cutoff that has already passed, because it reached Elasticsearch after that Batch ran.
+_Avoid_: delayed record, straggler
+
+**Freshness**:
+How old the newest data visible in StarRocks is at a given moment.
+_Avoid_: latency, lag, delay
+
 ## The investment platform
 
 **Investor**:
@@ -57,8 +73,12 @@ One of the two analytical questions every Run times on both pipelines: Assets un
 _Avoid_: test query, benchmark (alone), report
 
 **Run**:
-One real execution of the pipeline end to end on the visitor-independent stack, from data generation to query results.
+One real execution of the pipeline end to end, from data generation to query results.
 _Avoid_: session, test, execution
+
+**Failure drill**:
+A Run in which a failure is caused on purpose (a Batch crashing halfway, or a Late document) to show the pipeline recovers without losing or duplicating Orders.
+_Avoid_: chaos test, break it (fine as a button label), broken run
 
 **Recording**:
 The captured logs, metrics and query results of one Run.
