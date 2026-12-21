@@ -12,6 +12,32 @@ _Avoid_: old ETL, v1
 The replacement path: SeaTunnel moves data from Elasticsearch into StarRocks for analytical queries.
 _Avoid_: new ETL, v2, the platform
 
+**Batch**:
+One scheduled pass of the Modern pipeline that copies only the documents that arrived since the previous Batch.
+_Avoid_: sync, load, job (a SeaTunnel job is how a Batch is carried out, not the Batch itself)
+
+## The investment platform
+
+**Investor**:
+A fictional customer of the platform, known only by a synthetic ID.
+_Avoid_: user, customer, client, account
+
+**Fund**:
+An investment product that Investors buy and sell units of.
+_Avoid_: product, portfolio, asset
+
+**Order**:
+An Investor's instruction to buy or sell units of one Fund.
+_Avoid_: trade, transaction, purchase
+
+**Deposit**:
+Money an Investor pays into their account on the platform.
+_Avoid_: top-up, funding, payment
+
+**Fund price**:
+The price of one unit of a Fund on a given day.
+_Avoid_: NAV (use only when explaining the term), quote, rate
+
 ## Showing the work
 
 **Run**:
