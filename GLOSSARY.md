@@ -5,8 +5,12 @@ A portfolio demo that rebuilds a production analytics migration on synthetic inv
 ## Pipelines
 
 **Legacy pipeline**:
-The original path being replaced: data copied from Elasticsearch by scheduled Python scripts into Postgres, queried by a BI tool.
+The original path being replaced: one scheduled Python script per index copies new and changed documents from Elasticsearch into Postgres, which a BI tool queries.
 _Avoid_: old ETL, v1
+
+**Last-copied time**:
+The newest last-updated time the Legacy pipeline has copied for one index; its next run copies only documents updated after it.
+_Avoid_: Cutoff (that belongs to the Modern pipeline), watermark (in prose for non-engineers)
 
 **Modern pipeline**:
 The replacement path: SeaTunnel moves data from Elasticsearch into StarRocks for analytical queries.
