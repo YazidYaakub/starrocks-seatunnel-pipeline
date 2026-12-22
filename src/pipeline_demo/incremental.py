@@ -31,8 +31,11 @@ def wait_for_batch(after: datetime | None, timeout_s: int) -> dict:
     """Waits for a succeeded Batch whose Cutoff is later than `after` (any, if None)."""
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
-        for b in reversed(stores.batches()):
-            if b["outcome"] == "succeeded" and (after is None or b["cutoff"] > after):
+        done = [b for b in stores.batches() if b["outcome"] == "succeeded"]
+        if after is None and done:
+            return done[0]  # the first Batch, not whichever finished most recently
+        for b in reversed(done):
+            if after is not None and b["cutoff"] > after:
                 return b
         time.sleep(5)
     raise TimeoutError(f"no succeeded Batch with Cutoff after {after} within {timeout_s}s")
@@ -79,10 +82,16 @@ def main() -> int:
     samples: list[dict] = []
     stop_sampling = threading.Event()
 
+    live_start = generator.utcnow()
+
     def sample():
+        # Only measure once a live Order has reached StarRocks; before that the
+        # newest row is from the history load and says nothing about the pipeline.
         while not stop_sampling.is_set():
             now = generator.utcnow()
-            samples.append({"at": iso(now), "freshness_s": stores.freshness_seconds(now)})
+            age = stores.freshness_seconds(now)
+            if age is not None and age <= (now - live_start).total_seconds():
+                samples.append({"at": iso(now), "freshness_s": age})
             stop_sampling.wait(10)
 
     sampler = threading.Thread(target=sample, daemon=True)

@@ -3,6 +3,7 @@ name: pipeline-demo
 services:
   elasticsearch:
     image: elasticsearch:8.19.26
+    restart: unless-stopped
     environment:
       discovery.type: single-node
       xpack.security.enabled: "false"
@@ -20,6 +21,7 @@ services:
 
   starrocks:
     image: starrocks/allin1-ubuntu:4.2.1
+    restart: unless-stopped
     ports:
       - "9030:9030"   # MySQL protocol (queries, DDL)
       - "8030:8030"   # FE HTTP (Stream Load entry point)
@@ -42,6 +44,7 @@ services:
     build: ./seatunnel
     image: pipeline-demo/seatunnel:3.1.0
     entrypoint: ["./bin/seatunnel-cluster.sh"]
+    restart: unless-stopped
     command: []
     network_mode: service:starrocks
     mem_limit: 2g
@@ -64,6 +67,7 @@ services:
 
   postgres:
     image: postgres:17.12
+    restart: unless-stopped
     environment:
       POSTGRES_USER: airflow
       POSTGRES_PASSWORD: airflow
@@ -82,6 +86,7 @@ services:
       dockerfile: airflow/Dockerfile
     image: pipeline-demo/airflow:3.4.1
     command: standalone
+    restart: unless-stopped
     environment:
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
