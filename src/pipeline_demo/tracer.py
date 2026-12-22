@@ -14,6 +14,7 @@ from datetime import datetime
 from pathlib import Path
 
 from pipeline_demo import checker, generator, stores
+from pipeline_demo.volume import Volume
 
 SEATUNNEL_VERSION = "3.1.0"
 STARROCKS_VERSION = "4.2.1"
@@ -51,9 +52,10 @@ def main(order_count: int = 200, out: Path | None = None) -> int:
     stores.wait_until_ready()
 
     print(f"writing {order_count} Orders to Elasticsearch ...")
+    tracer_volume = Volume(funds=10, history_days=7, orders=order_count, deposits=0,
+                           investors=500, live_orders_per_second=0)
     with stores.elasticsearch() as es:
-        generator.reset_orders_index(es)
-        generator.write_orders(es, order_count)
+        generator.load_history(es, tracer_volume)
 
     print("preparing StarRocks ...")
     stores.apply_starrocks_schema()

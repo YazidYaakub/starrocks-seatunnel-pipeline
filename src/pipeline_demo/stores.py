@@ -59,9 +59,14 @@ def apply_starrocks_schema() -> None:
             cur.execute(statement)
 
 
+def truncate_starrocks(tables: tuple[str, ...] = ("platform.orders",)) -> None:
+    with starrocks() as conn, conn.cursor() as cur:
+        for table in tables:
+            cur.execute(f"TRUNCATE TABLE {table}")
+
+
 def truncate_starrocks_orders() -> None:
-    with starrocks("platform") as conn, conn.cursor() as cur:
-        cur.execute("TRUNCATE TABLE orders")
+    truncate_starrocks(("platform.orders",))
 
 
 def es_count(index: str) -> int:
@@ -76,3 +81,30 @@ def starrocks_counts(table: str, key: str) -> tuple[int, int]:
         cur.execute(f"SELECT COUNT(*), COUNT(*) - COUNT(DISTINCT {key}) FROM {table}")
         rows, duplicates = cur.fetchone()
         return int(rows), int(duplicates)
+
+
+def es_status_counts() -> dict[str, int]:
+    with elasticsearch() as es:
+        body = es.post("/orders/_search", json={
+            "size": 0, "aggs": {"s": {"terms": {"field": "status", "size": 10}}}}).json()
+    return {b["key"]: b["doc_count"] for b in body["aggregations"]["s"]["buckets"]}
+
+
+def starrocks_status_counts() -> dict[str, int]:
+    with starrocks("platform") as conn, conn.cursor() as cur:
+        cur.execute("SELECT status, COUNT(*) FROM orders GROUP BY status")
+        return {status: int(n) for status, n in cur.fetchall()}
+
+
+def batches() -> list[dict]:
+    with starrocks("pipeline") as conn, conn.cursor(pymysql.cursors.DictCursor) as cur:
+        cur.execute("SELECT * FROM batches ORDER BY batch_number")
+        return list(cur.fetchall())
+
+
+def freshness_seconds(now) -> float | None:
+    """How old the newest Order visible in StarRocks is."""
+    with starrocks("platform") as conn, conn.cursor() as cur:
+        cur.execute("SELECT MAX(updated_at) FROM orders")
+        newest = cur.fetchone()[0]
+    return None if newest is None else round((now - newest).total_seconds(), 1)

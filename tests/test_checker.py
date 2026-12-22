@@ -47,3 +47,42 @@ def test_recording_without_batches_fails():
 def test_batch_without_recorded_counts_fails():
     failures = mutated(lambda r: r["batches"][0].update(documents_read=None, documents_written=None))
     assert any("not recorded" in f for f in failures)
+
+
+INCREMENTAL = json.loads((Path(__file__).parent / "fixtures" / "incremental-pass.json").read_text())
+
+
+def mutated_run(fn):
+    recording = copy.deepcopy(INCREMENTAL)
+    fn(recording)
+    return check(recording)
+
+
+def test_incremental_recording_with_a_failed_batch_passes():
+    assert check(INCREMENTAL) == []
+
+
+def test_cutoff_that_does_not_advance_fails():
+    failures = mutated_run(lambda r: r["batches"][3].update(cutoff="2026-12-22 15:04:00"))
+    assert any("does not move past" in f for f in failures)
+
+
+def test_window_that_skips_the_overlap_fails():
+    failures = mutated_run(lambda r: r["batches"][3].update(window_start="2026-12-22 15:04:00"))
+    assert any("Batch 4: window starts" in f for f in failures)
+
+
+def test_failed_batch_does_not_move_the_cutoff():
+    # Batch 3 must start from Batch 1's Cutoff, not failed Batch 2's.
+    failures = mutated_run(lambda r: r["batches"][2].update(window_start="2026-12-22 15:01:00"))
+    assert any("Batch 3: window starts" in f for f in failures)
+
+
+def test_stale_order_status_fails():
+    failures = mutated_run(lambda r: r["order_status_counts"]["starrocks"].update(pending=600, filled=22900))
+    assert any("status counts differ" in f for f in failures)
+
+
+def test_published_recording_must_use_adr_0006_volume():
+    failures = mutated_run(lambda r: r.update(published=True))
+    assert any("ADR 0006" in f for f in failures)

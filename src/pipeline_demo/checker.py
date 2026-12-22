@@ -1,29 +1,31 @@
 """Checks a Recording before it may be shown in a Replay.
 
 The checker is the honesty gate: a Recording that fails is never published.
-Invariants grow ticket by ticket (Cutoffs in 03, Postgres in 05, drills in 07).
+Invariants grow ticket by ticket (Cutoffs in 03, volume in 04, Postgres in 05,
+drills in 07).
 """
 
 from __future__ import annotations
 
 import json
 import sys
+from datetime import datetime, timedelta
 from pathlib import Path
+
+from pipeline_demo.volume import PUBLISHED
 
 SCHEMA_VERSION = 1
 KINDS = {"tracer", "run", "drill"}
 BATCH_OUTCOMES = {"succeeded", "failed"}
+EPOCH = datetime(1970, 1, 1)
+TOLERANCE = timedelta(seconds=1)
 
 
-def check(recording: dict) -> list[str]:
-    """Returns a list of failures; an empty list means the Recording passes."""
-    failures: list[str] = []
+def _ts(value: str | None) -> datetime | None:
+    return datetime.fromisoformat(value) if value else None
 
-    if recording.get("schema_version") != SCHEMA_VERSION:
-        return [f"unknown schema_version {recording.get('schema_version')!r}, expected {SCHEMA_VERSION}"]
-    if recording.get("kind") not in KINDS:
-        failures.append(f"unknown kind {recording.get('kind')!r}")
 
+def _check_batches(recording: dict, failures: list[str]) -> None:
     batches = recording.get("batches") or []
     if not batches:
         failures.append("no Batches recorded")
@@ -35,22 +37,64 @@ def check(recording: dict) -> list[str]:
         if batch.get("outcome") == "succeeded" and not (isinstance(read, int) and isinstance(written, int)):
             failures.append(f"Batch {n}: succeeded but documents read/written were not recorded")
         elif batch.get("outcome") == "succeeded" and read != written:
-            failures.append(
-                f"Batch {n}: read {batch.get('documents_read')} documents but wrote {batch.get('documents_written')}"
-            )
+            failures.append(f"Batch {n}: read {read} documents but wrote {written}")
 
+    if not any("cutoff" in b for b in batches):
+        return  # tracer Recordings have no Cutoffs
+
+    overlap = timedelta(seconds=recording.get("overlap_s", -1))
+    if overlap < timedelta(0):
+        failures.append("Batches have Cutoffs but no overlap_s is recorded")
+        return
+    numbers = [b.get("number") for b in batches]
+    if numbers != sorted(numbers) or len(set(numbers)) != len(numbers):
+        failures.append("Batch numbers are not unique and increasing")
+    last_cutoff: datetime | None = None
+    for batch in batches:
+        n, cutoff, start = batch.get("number"), _ts(batch.get("cutoff")), _ts(batch.get("window_start"))
+        expected = EPOCH if last_cutoff is None else last_cutoff - overlap
+        if start is None or abs(start - expected) > TOLERANCE:
+            failures.append(f"Batch {n}: window starts at {start}, expected {expected} "
+                            "(previous succeeded Cutoff minus the Overlap window)")
+        if batch.get("outcome") == "succeeded":
+            if last_cutoff is not None and cutoff <= last_cutoff:
+                failures.append(f"Batch {n}: Cutoff {cutoff} does not move past {last_cutoff}")
+            last_cutoff = cutoff
+
+
+def check(recording: dict) -> list[str]:
+    """Returns a list of failures; an empty list means the Recording passes."""
+    failures: list[str] = []
+
+    if recording.get("schema_version") != SCHEMA_VERSION:
+        return [f"unknown schema_version {recording.get('schema_version')!r}, expected {SCHEMA_VERSION}"]
+    if recording.get("kind") not in KINDS:
+        failures.append(f"unknown kind {recording.get('kind')!r}")
+
+    if recording.get("published") and recording.get("volume") != PUBLISHED.as_dict():
+        failures.append("published Recording does not use the ADR 0006 volume")
+
+    _check_batches(recording, failures)
+
+    if not recording.get("counts"):
+        failures.append("no final counts recorded")
     for index, counts in (recording.get("counts") or {}).items():
         source = counts.get("elasticsearch")
         for store, value in counts.items():
             if store != "elasticsearch" and value != source:
                 failures.append(f"{index}: {store} has {value}, Elasticsearch has {source}")
-    if not recording.get("counts"):
-        failures.append("no final counts recorded")
 
     for index, per_store in (recording.get("duplicates") or {}).items():
         for store, value in per_store.items():
             if value:
                 failures.append(f"{index}: {value} duplicate rows in {store}")
+
+    status = recording.get("order_status_counts")
+    if status:
+        source = status.get("elasticsearch")
+        for store, value in status.items():
+            if store != "elasticsearch" and value != source:
+                failures.append(f"Order status counts differ: {store} {value}, Elasticsearch {source}")
 
     return failures
 

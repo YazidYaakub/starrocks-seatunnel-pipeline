@@ -6,10 +6,10 @@ services:
     environment:
       discovery.type: single-node
       xpack.security.enabled: "false"
-      ES_JAVA_OPTS: -Xms512m -Xmx512m
+      ES_JAVA_OPTS: -Xms1g -Xmx1g
     ports:
       - "9200:9200"
-    mem_limit: 1536m
+    mem_limit: 2g
     volumes:
       - es-data:/usr/share/elasticsearch/data
     healthcheck:
@@ -24,7 +24,8 @@ services:
       - "9030:9030"   # MySQL protocol (queries, DDL)
       - "8030:8030"   # FE HTTP (Stream Load entry point)
       - "8040:8040"   # BE HTTP (Stream Load redirect target)
-    mem_limit: 4g
+      - "127.0.0.1:8090:8090"   # SeaTunnel REST API (the server shares this namespace)
+    mem_limit: 5g
     volumes:
       - starrocks-data:/data/deploy/starrocks
     healthcheck:
@@ -33,23 +34,69 @@ services:
       timeout: 10s
       retries: 60
 
-  # One-shot runner for a SeaTunnel Batch (Zeta engine, local mode).
-  # Ticket 03 replaces this with a long-running server that Airflow submits to.
-  seatunnel:
+  # Long-running SeaTunnel (Zeta) server; Airflow submits each Batch to its REST API.
+  # StarRocks all-in-one registers its backend as 127.0.0.1 and Stream Load redirects
+  # there, so SeaTunnel shares StarRocks' network namespace; other services still
+  # resolve by name. Reach it from other containers at starrocks:8090.
+  seatunnel-server:
     build: ./seatunnel
+    image: pipeline-demo/seatunnel:3.1.0
+    entrypoint: ["./bin/seatunnel-cluster.sh"]
+    command: []
+    network_mode: service:starrocks
+    mem_limit: 2g
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      starrocks:
+        condition: service_healthy
+
+  # One-shot runner used by the ticket 01 tracer (local mode).
+  seatunnel:
     image: pipeline-demo/seatunnel:3.1.0
     profiles: ["batch"]
     environment:
       JAVA_OPTS: -Xms256m -Xmx1g
     mem_limit: 1536m
-    # StarRocks all-in-one registers its backend as 127.0.0.1, and Stream Load
-    # redirects there. Sharing StarRocks' network namespace makes 127.0.0.1 the
-    # StarRocks container; other services still resolve by name.
     network_mode: service:starrocks
     volumes:
       - ./seatunnel/jobs:/jobs:ro
+
+  postgres:
+    image: postgres:17.12
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    mem_limit: 768m
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow"]
+      interval: 5s
+      retries: 30
+
+  airflow:
+    build:
+      context: .
+      dockerfile: airflow/Dockerfile
+    image: pipeline-demo/airflow:3.4.1
+    command: standalone
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: "15"
+      STARROCKS_HOST: starrocks
+      SEATUNNEL_URL: http://starrocks:8090
+      ES_URL_FOR_SEATUNNEL: http://elasticsearch:9200
+    ports:
+      - "127.0.0.1:8081:8080"   # Airflow UI, reach it through an SSH tunnel
+    mem_limit: 2g
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags:ro
     depends_on:
-      elasticsearch:
+      postgres:
         condition: service_healthy
       starrocks:
         condition: service_healthy
@@ -57,3 +104,4 @@ services:
 volumes:
   es-data:
   starrocks-data:
+  pg-data:

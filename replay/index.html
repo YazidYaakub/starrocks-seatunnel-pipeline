@@ -19,14 +19,14 @@
 </head>
 <body>
 <h1>Pipeline Replay</h1>
-<p class="note">Recorded from a real Run of the demo stack with synthetic data. Ticket 01: plain text only.</p>
+<p class="note">Recorded from a real Run of the demo stack with synthetic data. Plain text for now; the designed Replay comes in ticket 08.</p>
 <p id="error" role="alert"></p>
 <main id="replay" aria-live="polite"></main>
 
 <script>
 const SCHEMA_VERSION = 1;
 const params = new URLSearchParams(location.search);
-const source = params.get("recording") || "../out/tracer.json";
+const source = params.get("recording") || "../out/incremental-test.json";
 
 const el = (tag, attrs = {}, ...children) => {
   const node = document.createElement(tag);
@@ -53,14 +53,24 @@ function render(rec) {
   root.append(
     el("p", {}, `Kind: ${rec.kind} · recorded ${rec.started_at} · SeaTunnel ${rec.versions.seatunnel}, StarRocks ${rec.versions.starrocks}, Elasticsearch ${rec.versions.elasticsearch}`),
     el("p", {}, verdict),
-    el("h2", {}, "Batches"),
-    table(["#", "Started", "Read", "Written", "Seconds", "Outcome"],
-      rec.batches.map(b => [b.number, b.started_at, b.documents_read, b.documents_written, b.duration_s, b.outcome])),
+    rec.volume ? el("p", {}, `Volume: ${rec.volume.orders?.toLocaleString()} Orders, ${rec.volume.deposits?.toLocaleString()} Deposits, ${rec.volume.funds} Funds over ${rec.volume.history_days ?? "?"} days` + (rec.published ? "" : " (test volume, not published)")) : "",
+    rec.machine ? el("p", {}, `Ran on ${rec.machine}`) : "",
+    el("h2", {}, "Batch timeline"),
+    rec.overlap_s != null ? el("p", {}, `Each Batch re-reads an Overlap window of ${rec.overlap_s} s before the previous Cutoff.`) : "",
+    table(["#", "Window start", "Cutoff", "Read", "Written", "Seconds", "Outcome"],
+      rec.batches.map(b => [b.number, b.window_start, b.cutoff, b.documents_read, b.documents_written,
+                            b.duration_s == null ? null : Math.round(b.duration_s * 10) / 10, b.outcome])),
+    rec.freshness?.length ? el("h2", {}, "Freshness") : "",
+    rec.freshness?.length ? table(["Sampled at", "Newest Order in StarRocks is (s) old"],
+      rec.freshness.map(f => [f.at, f.freshness_s])) : "",
     el("h2", {}, "Final counts"),
     table(["Index", ...Object.keys(Object.values(rec.counts)[0])],
       Object.entries(rec.counts).map(([index, c]) => [index, ...Object.values(c)])),
-    el("h2", {}, "Batch 1 log excerpt"),
-    el("pre", {}, (rec.batches[0]?.log_excerpt || []).join("\n")),
+    rec.order_status_counts ? el("h2", {}, "Order status, Elasticsearch vs StarRocks") : "",
+    rec.order_status_counts ? table(["Status", "Elasticsearch", "StarRocks"],
+      Object.keys(rec.order_status_counts.elasticsearch).map(k => [k, rec.order_status_counts.elasticsearch[k], rec.order_status_counts.starrocks[k]])) : "",
+    rec.batches[0]?.log_excerpt ? el("h2", {}, "Batch 1 log excerpt") : "",
+    rec.batches[0]?.log_excerpt ? el("pre", {}, rec.batches[0].log_excerpt.join("\n")) : "",
   );
 }
 

@@ -33,5 +33,11 @@ RUN curl -fsSL -o lib/mysql-connector-j.jar \
       "https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/${MYSQL_JDBC_VERSION}/mysql-connector-j-${MYSQL_JDBC_VERSION}.jar" \
  && echo "${MYSQL_JDBC_SHA256}  lib/mysql-connector-j.jar" | sha256sum -c -
 
+# The server shares StarRocks' network namespace, where 8080 is taken: move the
+# REST API to 8090. Keep the server's heap within the container memory limit.
+RUN sed -i 's/port: 8080/port: 8090/' config/seatunnel.yaml \
+ && grep -q 'port: 8090' config/seatunnel.yaml \
+ && sed -i -E 's/^-Xms.*/-Xms512m/; s/^-Xmx.*/-Xmx1536m/' config/jvm_options
+
 ENTRYPOINT ["./bin/seatunnel.sh"]
 CMD ["--help"]

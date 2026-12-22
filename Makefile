@@ -1,14 +1,19 @@
-.PHONY: up down tracer check test replay clean
+.PHONY: up down tracer incremental check test replay clean
 
-up:            ## Start Elasticsearch and StarRocks
-	docker compose up -d --wait
+VOLUME ?= test
+LIVE   ?= 300
+
+up:            ## Build and start the stack (Elasticsearch, StarRocks, SeaTunnel server, Postgres, Airflow)
+	docker compose up -d --build --wait
 
 down:          ## Stop the stack (keeps data volumes)
 	docker compose down
 
-tracer: up     ## Ticket 01: one Batch end to end, writes out/tracer.json
-	docker compose --profile batch build seatunnel
+tracer: up     ## Ticket 01: one Batch end to end, writes out/tracer.json (pause the Batch DAG first)
 	uv run python -m pipeline_demo.tracer
+
+incremental: up   ## Tickets 03/04: history + scheduled Batches + live Orders, writes out/incremental-$(VOLUME).json
+	uv run python -m pipeline_demo.incremental --volume $(VOLUME) --live-seconds $(LIVE)
 
 check:         ## Check every Recording in out/
 	uv run python -m pipeline_demo.checker out/*.json
