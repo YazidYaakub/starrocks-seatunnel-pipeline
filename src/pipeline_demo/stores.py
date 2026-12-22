@@ -51,8 +51,9 @@ def wait_until_ready(timeout_s: int = 300) -> None:
 
 
 def apply_starrocks_schema() -> None:
-    sql = (REPO_ROOT / "starrocks" / "schema.sql").read_text()
-    statements = [s.strip() for s in sql.split(";") if s.strip() and not s.strip().startswith("--")]
+    lines = (REPO_ROOT / "starrocks" / "schema.sql").read_text().splitlines()
+    sql = "\n".join(line for line in lines if not line.lstrip().startswith("--"))
+    statements = [s.strip() for s in sql.split(";") if s.strip()]
     with starrocks() as conn, conn.cursor() as cur:
         for statement in statements:
             cur.execute(statement)

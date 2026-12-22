@@ -42,3 +42,8 @@ def test_unknown_schema_version_is_rejected():
 def test_recording_without_batches_fails():
     failures = mutated(lambda r: r.update(batches=[]))
     assert "no Batches recorded" in failures
+
+
+def test_batch_without_recorded_counts_fails():
+    failures = mutated(lambda r: r["batches"][0].update(documents_read=None, documents_written=None))
+    assert any("not recorded" in f for f in failures)

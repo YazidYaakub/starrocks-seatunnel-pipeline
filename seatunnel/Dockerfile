@@ -25,5 +25,13 @@ RUN printf -- '--seatunnel-connectors--\nconnector-elasticsearch\nconnector-star
  && sh bin/install-plugin.sh ${SEATUNNEL_VERSION} \
  && ls connectors
 
+# The StarRocks connector talks to StarRocks over the MySQL protocol, and Apache
+# cannot bundle the MySQL JDBC driver (GPL), so it is added here.
+ARG MYSQL_JDBC_VERSION=26.10.0
+ARG MYSQL_JDBC_SHA256=cef70caf532833c9ab8f41f74773ce22c08bf503fad215c9c2ee1e9db87e759e
+RUN curl -fsSL -o lib/mysql-connector-j.jar \
+      "https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/${MYSQL_JDBC_VERSION}/mysql-connector-j-${MYSQL_JDBC_VERSION}.jar" \
+ && echo "${MYSQL_JDBC_SHA256}  lib/mysql-connector-j.jar" | sha256sum -c -
+
 ENTRYPOINT ["./bin/seatunnel.sh"]
 CMD ["--help"]

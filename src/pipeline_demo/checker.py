@@ -31,7 +31,10 @@ def check(recording: dict) -> list[str]:
         n = batch.get("number")
         if batch.get("outcome") not in BATCH_OUTCOMES:
             failures.append(f"Batch {n}: unknown outcome {batch.get('outcome')!r}")
-        if batch.get("outcome") == "succeeded" and batch.get("documents_read") != batch.get("documents_written"):
+        read, written = batch.get("documents_read"), batch.get("documents_written")
+        if batch.get("outcome") == "succeeded" and not (isinstance(read, int) and isinstance(written, int)):
+            failures.append(f"Batch {n}: succeeded but documents read/written were not recorded")
+        elif batch.get("outcome") == "succeeded" and read != written:
             failures.append(
                 f"Batch {n}: read {batch.get('documents_read')} documents but wrote {batch.get('documents_written')}"
             )

@@ -29,7 +29,10 @@ TF_VARS   = -var subscription_id=$$(az account show --query id -o tsv) \
 VM_RG     = pipeline-demo
 VM_NAME   = pipeline-demo-vm
 
-.PHONY: vm-init vm-plan vm-apply vm-start vm-stop vm-status vm-context vm-destroy
+.PHONY: vm-init vm-plan vm-apply vm-start vm-stop vm-status vm-sync vm-ssh vm-fetch vm-destroy
+VM_IP     = $$($(TF) output -raw public_ip)
+VM_EXCLUDES = --exclude .git --exclude .venv --exclude .scratch --exclude CLAUDE.md --exclude docs/agents \
+            --exclude 'infra/azure/.terraform' --exclude 'infra/azure/*.tfstate*' --exclude 'infra/azure/tfplan' --exclude out
 
 vm-init:       ## Download the Terraform provider
 	$(TF) init
@@ -49,9 +52,14 @@ vm-stop:       ## Stop and deallocate the VM (billing for compute stops)
 vm-status:     ## Show whether the VM is running
 	az vm get-instance-view -g $(VM_RG) -n $(VM_NAME) --query "instanceView.statuses[1].displayStatus" -o tsv
 
-vm-context:    ## Point a Docker context at the VM
-	docker context create pipeline-demo --docker host=ssh://azureuser@$$($(TF) output -raw public_ip) 2>/dev/null || true
-	@echo "use it with: docker context use pipeline-demo"
+vm-sync:       ## Copy the repo to the VM (local-only files excluded)
+	rsync -az --delete $(VM_EXCLUDES) ./ azureuser@$(VM_IP):pipeline/
+
+vm-ssh:        ## Open a shell on the VM in the repo folder
+	ssh -t azureuser@$(VM_IP) 'cd pipeline && exec bash -l'
+
+vm-fetch:      ## Copy Recordings from the VM into out/
+	mkdir -p out && rsync -az azureuser@$(VM_IP):pipeline/out/ out/
 
 vm-destroy:    ## Delete everything on Azure (all charges stop)
 	$(TF) destroy $(TF_VARS)

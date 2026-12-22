@@ -42,6 +42,10 @@ services:
     environment:
       JAVA_OPTS: -Xms256m -Xmx1g
     mem_limit: 1536m
+    # StarRocks all-in-one registers its backend as 127.0.0.1, and Stream Load
+    # redirects there. Sharing StarRocks' network namespace makes 127.0.0.1 the
+    # StarRocks container; other services still resolve by name.
+    network_mode: service:starrocks
     volumes:
       - ./seatunnel/jobs:/jobs:ro
     depends_on:
