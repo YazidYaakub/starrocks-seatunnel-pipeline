@@ -93,12 +93,29 @@ def job_config(window_start: datetime, cutoff: datetime, number: int) -> dict:
     }
 
 
-def submit_and_wait(cfg: dict, timeout_s: int = 1800) -> tuple[str, str, dict]:
-    """Returns (job id, final state, metrics)."""
+def submit(cfg: dict) -> str:
     with httpx.Client(base_url=SEATUNNEL_URL, timeout=60) as st:
         resp = st.post("/submit-job", params={"format": "json"}, json=cfg)
         resp.raise_for_status()
-        job_id = str(resp.json()["jobId"])
+        return str(resp.json()["jobId"])
+
+
+def stop_job(job_id: str) -> None:
+    """Stops a running SeaTunnel job without a savepoint (used by the Failure drill)."""
+    with httpx.Client(base_url=SEATUNNEL_URL, timeout=60) as st:
+        st.post("/stop-job", json={"jobId": int(job_id), "isStopWithSavePoint": False}).raise_for_status()
+
+
+def job_metrics(job_id: str) -> dict:
+    with httpx.Client(base_url=SEATUNNEL_URL, timeout=10) as st:
+        info = st.get(f"/running-job/{job_id}")
+        body = info.json() if info.status_code == 200 and info.content else {}
+    return {"state": (body or {}).get("jobStatus"), **((body or {}).get("metrics") or {})}
+
+
+def wait(job_id: str, timeout_s: int = 1800) -> tuple[str, dict]:
+    """Returns (final state, metrics)."""
+    with httpx.Client(base_url=SEATUNNEL_URL, timeout=60) as st:
         deadline = time.monotonic() + timeout_s
         while time.monotonic() < deadline:
             info = st.get(f"/running-job/{job_id}")
@@ -108,11 +125,11 @@ def submit_and_wait(cfg: dict, timeout_s: int = 1800) -> tuple[str, str, dict]:
                 finished = st.get("/finished-jobs").json()
                 match = next((j for j in finished if str(j.get("jobId")) == job_id), None)
                 if match:
-                    return job_id, match["jobStatus"], match.get("metrics") or {}
+                    return match["jobStatus"], match.get("metrics") or {}
                 if state in FINAL_STATES:
-                    return job_id, state, body.get("metrics") or {}
-            time.sleep(2)
-    return job_id, "TIMEOUT", {}
+                    return state, body.get("metrics") or {}
+            time.sleep(1)
+    return "TIMEOUT", {}
 
 
 def as_int(value) -> int | None:
@@ -131,11 +148,15 @@ def run_batch(cutoff: datetime | None = None) -> BatchResult:
             cur.execute(
                 "INSERT INTO pipeline.batches (batch_number, window_start, cutoff, started_at, outcome) "
                 "VALUES (%s, %s, %s, %s, 'running')", (number, window_start, cutoff, started))
-        note = ""
+        note, job_id = "", None
         try:
-            job_id, state, metrics = submit_and_wait(job_config(window_start, cutoff, number))
+            job_id = submit(job_config(window_start, cutoff, number))
+            with conn.cursor() as cur:  # visible while running, so the Failure drill can find it
+                cur.execute("UPDATE pipeline.batches SET seatunnel_job_id = %s WHERE batch_number = %s",
+                            (job_id, number))
+            state, metrics = wait(job_id)
         except Exception as exc:  # submission or polling failed: the Batch failed
-            job_id, state, metrics, note = None, "FAILED", {}, f"{type(exc).__name__}: {exc}"[:1000]
+            state, metrics, note = "FAILED", {}, f"{type(exc).__name__}: {exc}"[:1000]
         outcome = "succeeded" if state == "FINISHED" else "failed"
         read, written = as_int(metrics.get("SourceReceivedCount")), as_int(metrics.get("SinkWriteCount"))
         with conn.cursor() as cur:

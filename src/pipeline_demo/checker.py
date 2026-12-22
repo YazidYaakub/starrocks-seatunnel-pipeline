@@ -94,6 +94,43 @@ def _check_benchmark(recording: dict, failures: list[str]) -> None:
             failures.append(f"Benchmark {q.get('id')}: timings missing")
 
 
+def _check_drill(recording: dict, failures: list[str]) -> dict[str, list[dict]]:
+    """Failure drill invariants. Returns the Late documents each store is
+    expected to be missing, so the count checks can allow for exactly those."""
+    missing: dict[str, list[dict]] = {}
+    if recording.get("kind") != "drill":
+        return missing
+    drill = recording.get("drill") or {}
+    for error in drill.get("errors") or []:
+        failures.append(f"drill did not complete: {error}")
+    batches = {b.get("number"): b for b in recording.get("batches") or []}
+    crashed = batches.get(drill.get("crashed_batch"))
+    if not crashed:
+        failures.append("drill: no crashed Batch recorded")
+    else:
+        if crashed.get("outcome") != "failed":
+            failures.append(f"drill: crashed Batch {crashed['number']} is recorded as {crashed.get('outcome')}")
+        covered = any(b.get("outcome") == "succeeded" and b["number"] > crashed["number"]
+                      and _ts(b["window_start"]) <= _ts(crashed["window_start"])
+                      and _ts(b["cutoff"]) >= _ts(crashed["cutoff"]) for b in batches.values())
+        if not covered:
+            failures.append(f"drill: no later Batch re-read the window of crashed Batch {crashed['number']}")
+    late = drill.get("late_documents") or []
+    if len(late) != 2 or {d.get("in_overlap") for d in late} != {True, False}:
+        failures.append("drill: expected one Late document inside and one outside the Overlap window")
+    for doc in late:
+        if doc.get("in_starrocks") != bool(doc.get("in_overlap")):
+            failures.append(f"drill: Late document {doc.get('label')} "
+                            f"{'missing from' if doc.get('in_overlap') else 'unexpectedly in'} StarRocks")
+        if doc.get("in_postgres"):
+            failures.append(f"drill: Late document {doc.get('label')} reached Postgres, "
+                            "but the Legacy pipeline has no Overlap window")
+        for store in ("starrocks", "postgres"):
+            if not doc.get(f"in_{store}"):
+                missing.setdefault(store, []).append(doc)
+    return missing
+
+
 def check(recording: dict) -> list[str]:
     """Returns a list of failures; an empty list means the Recording passes."""
     failures: list[str] = []
@@ -106,9 +143,9 @@ def check(recording: dict) -> list[str]:
     if recording.get("published"):
         if recording.get("volume") != PUBLISHED.as_dict():
             failures.append("published Recording does not use the ADR 0006 volume")
+        if recording.get("kind") in ("run", "drill") and not recording.get("legacy_runs"):
+            failures.append(f"published {recording['kind']} has no Legacy pipeline runs")
         if recording.get("kind") == "run":
-            if not recording.get("legacy_runs"):
-                failures.append("published Run has no Legacy pipeline runs")
             if len((recording.get("benchmark") or {}).get("questions", [])) != 2:
                 failures.append("published Run does not time both Benchmark questions")
 
@@ -116,14 +153,16 @@ def check(recording: dict) -> list[str]:
     _check_benchmark(recording, failures)
 
     _check_batches(recording, failures)
+    missing = _check_drill(recording, failures)
 
     if not recording.get("counts"):
         failures.append("no final counts recorded")
     for index, counts in (recording.get("counts") or {}).items():
         source = counts.get("elasticsearch")
         for store, value in counts.items():
-            if store != "elasticsearch" and value != source:
-                failures.append(f"{index}: {store} has {value}, Elasticsearch has {source}")
+            expected = source - (len(missing.get(store, [])) if index == "orders" and source is not None else 0)
+            if store != "elasticsearch" and value != expected:
+                failures.append(f"{index}: {store} has {value}, expected {expected} (Elasticsearch has {source})")
 
     for index, per_store in (recording.get("duplicates") or {}).items():
         for store, value in per_store.items():
@@ -134,8 +173,13 @@ def check(recording: dict) -> list[str]:
     if status:
         source = status.get("elasticsearch")
         for store, value in status.items():
-            if store != "elasticsearch" and value != source:
-                failures.append(f"Order status counts differ: {store} {value}, Elasticsearch {source}")
+            if store == "elasticsearch":
+                continue
+            expected = dict(source)
+            for doc in missing.get(store, []):
+                expected[doc["status"]] = expected.get(doc["status"], 0) - 1
+            if value != {k: v for k, v in expected.items() if v}:
+                failures.append(f"Order status counts differ: {store} {value}, expected {expected}")
 
     return failures
 

@@ -115,3 +115,47 @@ def test_published_run_needs_legacy_and_benchmark():
     failures = mutated_run(strip)
     assert any("no Legacy pipeline runs" in f for f in failures)
     assert any("both Benchmark questions" in f for f in failures)
+
+
+DRILL = json.loads((Path(__file__).parent / "fixtures" / "drill-pass.json").read_text())
+
+
+def mutated_drill(fn):
+    recording = copy.deepcopy(DRILL)
+    fn(recording)
+    return check(recording)
+
+
+def test_drill_passes():
+    assert check(DRILL) == []
+
+
+def test_drill_crashed_batch_must_be_failed():
+    failures = mutated_drill(lambda r: r["batches"][1].update(outcome="succeeded", documents_read=1, documents_written=1))
+    assert any("crashed Batch 2 is recorded as succeeded" in f for f in failures)
+
+
+def test_drill_late_document_inside_overlap_must_reach_starrocks():
+    def lose(r):
+        r["drill"]["late_documents"][0]["in_starrocks"] = False
+        r["counts"]["orders"]["starrocks"] = 26000
+        r["order_status_counts"]["starrocks"]["filled"] = 23000
+    assert any("inside_overlap missing from StarRocks" in f for f in mutated_drill(lose))
+
+
+def test_drill_late_document_outside_overlap_must_be_missed():
+    def catch(r):
+        r["drill"]["late_documents"][1]["in_starrocks"] = True
+        r["counts"]["orders"]["starrocks"] = 26002
+        r["order_status_counts"]["starrocks"]["filled"] = 23002
+    assert any("outside_overlap unexpectedly in StarRocks" in f for f in mutated_drill(catch))
+
+
+def test_drill_counts_allow_only_the_reported_misses():
+    failures = mutated_drill(lambda r: r["counts"]["orders"].update(starrocks=25999))
+    assert any("expected 26001" in f for f in failures)
+
+
+def test_drill_that_did_not_complete_fails():
+    failures = mutated_drill(lambda r: r["drill"].update(errors=["TimeoutError: x"]))
+    assert any("did not complete" in f for f in failures)

@@ -1,0 +1,19 @@
+{
+  // Run the demo in a Codespace: 4 cores and 16 GB, the same size as the Run machine.
+  "name": "pipeline-demo",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {}
+  },
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "16gb",
+    "storage": "32gb"
+  },
+  "postCreateCommand": "pip install --user uv && uv sync",
+  "forwardPorts": [8000, 8081],
+  "portsAttributes": {
+    "8000": { "label": "Replay" },
+    "8081": { "label": "Airflow" }
+  }
+}

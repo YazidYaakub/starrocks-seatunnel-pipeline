@@ -1,6 +1,6 @@
-.PHONY: up down tracer incremental check test replay clean
+.PHONY: up down tracer run drill check test replay clean
 
-VOLUME ?= test
+VOLUME ?= published
 LIVE   ?= 600
 
 up:            ## Build and start the stack (Elasticsearch, StarRocks, SeaTunnel server, Postgres, Airflow)
@@ -12,11 +12,14 @@ down:          ## Stop the stack (keeps data volumes)
 tracer: up     ## Ticket 01: one Batch end to end, writes out/tracer.json (pause the Batch DAG first)
 	uv run python -m pipeline_demo.tracer
 
-incremental: up   ## Tickets 03/04: history + scheduled Batches + live Orders, writes out/incremental-$(VOLUME).json
-	uv run python -m pipeline_demo.incremental --volume $(VOLUME) --live-seconds $(LIVE)
+run:           ## A full Run: both pipelines, live Orders, Benchmark; publishes recordings/run.json if it passes
+	uv run python -m pipeline_demo.run --kind run --volume $(VOLUME) --live-seconds $(LIVE) --publish
 
-check:         ## Check every Recording in out/
-	uv run python -m pipeline_demo.checker out/*.json
+drill:         ## A Failure drill: one Batch crashes, two Late documents; publishes recordings/drill.json if it passes
+	uv run python -m pipeline_demo.run --kind drill --volume $(VOLUME) --live-seconds $(LIVE) --publish
+
+check:         ## Check every Recording in out/ and recordings/
+	uv run python -m pipeline_demo.checker $(wildcard out/*.json recordings/*.json)
 
 test:          ## Run the tests
 	uv run pytest -q
@@ -37,7 +40,7 @@ VM_NAME   = pipeline-demo-vm
 .PHONY: vm-init vm-plan vm-apply vm-start vm-stop vm-status vm-sync vm-ssh vm-fetch vm-destroy
 VM_IP     = $$($(TF) output -raw public_ip)
 VM_EXCLUDES = --exclude .git --exclude .venv --exclude .scratch --exclude CLAUDE.md --exclude docs/agents \
-            --exclude 'infra/azure/.terraform' --exclude 'infra/azure/*.tfstate*' --exclude 'infra/azure/tfplan' --exclude out
+            --exclude 'infra/azure/.terraform' --exclude 'infra/azure/*.tfstate*' --exclude 'infra/azure/tfplan' --exclude out --exclude recordings
 
 vm-init:       ## Download the Terraform provider
 	$(TF) init
@@ -63,8 +66,9 @@ vm-sync:       ## Copy the repo to the VM (local-only files excluded)
 vm-ssh:        ## Open a shell on the VM in the repo folder
 	ssh -t azureuser@$(VM_IP) 'cd pipeline && exec bash -l'
 
-vm-fetch:      ## Copy Recordings from the VM into out/
-	mkdir -p out && rsync -az azureuser@$(VM_IP):pipeline/out/ out/
+vm-fetch:      ## Copy Recordings from the VM into out/ and published ones into recordings/
+	mkdir -p out recordings && rsync -az azureuser@$(VM_IP):pipeline/out/ out/
+	ssh azureuser@$(VM_IP) 'test -d pipeline/recordings' && rsync -az azureuser@$(VM_IP):pipeline/recordings/ recordings/ || true
 
 vm-destroy:    ## Delete everything on Azure (all charges stop)
 	$(TF) destroy $(TF_VARS)

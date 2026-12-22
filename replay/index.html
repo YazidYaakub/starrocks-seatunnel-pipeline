@@ -20,13 +20,17 @@
 <body>
 <h1>Pipeline Replay</h1>
 <p class="note">Recorded from a real Run of the demo stack with synthetic data. Plain text for now; the designed Replay comes in ticket 08.</p>
+<nav aria-label="Recording">
+  <a href="?recording=../recordings/run.json">Clean Run</a> ·
+  <a href="?recording=../recordings/drill.json">Failure drill</a>
+</nav>
 <p id="error" role="alert"></p>
 <main id="replay" aria-live="polite"></main>
 
 <script>
 const SCHEMA_VERSION = 1;
 const params = new URLSearchParams(location.search);
-const source = params.get("recording") || "../out/incremental-test.json";
+const source = params.get("recording") || "../recordings/run.json";
 
 const el = (tag, attrs = {}, ...children) => {
   const node = document.createElement(tag);
@@ -72,12 +76,22 @@ function render(rec) {
     rec.legacy_schedule_minutes ? el("p", {}, "Schedule: " + Object.entries(rec.legacy_schedule_minutes).map(([i, m]) => `${i} every ${m} min`).join(", ") + "; each run copies documents updated after that index's Last-copied time.") : "",
     rec.legacy_runs?.length ? table(["#", "Index", "Started", "Last-copied before", "Last-copied after", "Copied", "Outcome"],
       rec.legacy_runs.map(r => [r.run_id, r.index_name, r.started_at, r.last_copied_before, r.last_copied_after, r.documents_copied, r.outcome])) : "",
+    rec.drill ? el("h2", {}, "Failure drill") : "",
+    rec.drill ? el("p", {}, `Batch ${rec.drill.crashed_batch} was stopped after reading ${rec.drill.documents_read_when_stopped} documents; ` +
+      `the next Batch re-read its window. Two Late documents were then written behind the Cutoff ${rec.drill.modern_cutoff_before_injection}.`) : "",
+    rec.drill?.late_documents ? table(["Late document", "Last updated", "Inside Overlap window", "In StarRocks", "In Postgres"],
+      rec.drill.late_documents.map(d => [d.label, d.updated_at, d.in_overlap ? "yes" : "no",
+                                         d.in_starrocks ? "yes" : "missed", d.in_postgres ? "yes" : "missed"])) : "",
     el("h2", {}, "Final counts"),
     table(["Index", ...Object.keys(Object.values(rec.counts)[0])],
       Object.entries(rec.counts).map(([index, c]) => [index, ...Object.values(c)])),
     rec.order_status_counts ? el("h2", {}, "Order status in each store") : "",
     rec.order_status_counts ? table(["Status", ...Object.keys(rec.order_status_counts)],
       Object.keys(rec.order_status_counts.elasticsearch).map(k => [k, ...Object.values(rec.order_status_counts).map(c => c[k])])) : "",
+    rec.resources ? el("h2", {}, "Memory and CPU, peak per container") : "",
+    rec.resources ? el("p", {}, `Peak total memory: ${Math.round(rec.resources.peak_total_mem_mb)} MB, sampled every ${rec.resources.every_s} s.`) : "",
+    rec.resources ? table(["Container", "Peak memory (MB)", "Peak CPU (%)"],
+      Object.entries(rec.resources.peak_per_container).map(([n, p]) => [n, Math.round(p.mem_mb), p.cpu_pct])) : "",
     rec.batches[0]?.log_excerpt ? el("h2", {}, "Batch 1 log excerpt") : "",
     rec.batches[0]?.log_excerpt ? el("pre", {}, rec.batches[0].log_excerpt.join("\n")) : "",
   );
