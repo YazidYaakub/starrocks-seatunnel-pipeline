@@ -86,3 +86,32 @@ def test_stale_order_status_fails():
 def test_published_recording_must_use_adr_0006_volume():
     failures = mutated_run(lambda r: r.update(published=True))
     assert any("ADR 0006" in f for f in failures)
+
+
+def test_postgres_count_mismatch_fails():
+    failures = mutated_run(lambda r: r["counts"]["orders"].update(postgres=25999))
+    assert any("postgres has 25999" in f for f in failures)
+
+
+def test_legacy_run_that_skips_its_last_copied_time_fails():
+    failures = mutated_run(lambda r: r["legacy_runs"][3].update(last_copied_before="2026-12-22 15:06:00.000000"))
+    assert any("Legacy run 4" in f and "expected the previous" in f for f in failures)
+
+
+def test_failed_legacy_run_that_moves_last_copied_time_fails():
+    failures = mutated_run(lambda r: r["legacy_runs"][2].update(last_copied_after="2026-12-22 15:09:00.000000"))
+    assert any("failed but moved" in f for f in failures)
+
+
+def test_benchmark_with_different_answers_fails():
+    failures = mutated_run(lambda r: r["benchmark"]["questions"][0].update(answers_match=False))
+    assert any("answers differ" in f for f in failures)
+
+
+def test_published_run_needs_legacy_and_benchmark():
+    def strip(r):
+        r.update(published=True)
+        r.pop("legacy_runs"); r.pop("benchmark")
+    failures = mutated_run(strip)
+    assert any("no Legacy pipeline runs" in f for f in failures)
+    assert any("both Benchmark questions" in f for f in failures)

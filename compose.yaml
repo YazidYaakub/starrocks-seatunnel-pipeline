@@ -72,7 +72,14 @@ services:
       POSTGRES_USER: airflow
       POSTGRES_PASSWORD: airflow
       POSTGRES_DB: airflow
-    mem_limit: 768m
+    # Also the Legacy pipeline's reporting database (database "legacy"). Sized
+    # like a modest reporting instance so the Benchmark is not a strawman.
+    command: ["postgres", "-c", "shared_buffers=512MB", "-c", "work_mem=64MB",
+              "-c", "effective_cache_size=1GB", "-c", "max_parallel_workers_per_gather=2"]
+    ports:
+      - "127.0.0.1:5432:5432"
+    shm_size: 256m
+    mem_limit: 2g
     volumes:
       - pg-data:/var/lib/postgresql/data
     healthcheck:
@@ -104,6 +111,24 @@ services:
       postgres:
         condition: service_healthy
       starrocks:
+        condition: service_healthy
+
+  # The Legacy pipeline: one scheduled Python job per index (ADR 0009).
+  # Started by the Run controller once the history is loaded.
+  legacy:
+    build:
+      context: .
+      dockerfile: legacy/Dockerfile
+    image: pipeline-demo/legacy
+    profiles: ["legacy"]
+    environment:
+      ES_URL: http://elasticsearch:9200
+      POSTGRES_DSN: postgresql://airflow:airflow@postgres:5432/legacy
+    mem_limit: 768m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      elasticsearch:
         condition: service_healthy
 
 volumes:

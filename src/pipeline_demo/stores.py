@@ -108,3 +108,55 @@ def freshness_seconds(now) -> float | None:
         cur.execute("SELECT MAX(updated_at) FROM orders")
         newest = cur.fetchone()[0]
     return None if newest is None else round((now - newest).total_seconds(), 1)
+
+
+# --- Postgres (Legacy pipeline) ---------------------------------------------
+
+def prepare_postgres(timeout_s: int = 120) -> None:
+    """Creates the legacy database if needed and resets its tables."""
+    import psycopg
+
+    from pipeline_demo import legacy
+
+    admin = legacy.POSTGRES_DSN.rsplit("/", 1)[0] + "/postgres"
+    deadline = time.monotonic() + timeout_s
+    while True:
+        try:
+            with psycopg.connect(admin, autocommit=True) as conn:
+                if not conn.execute("SELECT 1 FROM pg_database WHERE datname = 'legacy'").fetchone():
+                    conn.execute("CREATE DATABASE legacy")
+            break
+        except psycopg.OperationalError:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(3)
+    with legacy.connect() as conn:
+        conn.execute("DROP TABLE IF EXISTS orders, deposits, fund_prices, last_copied, runs")
+        conn.execute((REPO_ROOT / "postgres" / "schema.sql").read_text())
+
+
+def _pg(sql: str, params=None) -> list[tuple]:
+    from pipeline_demo import legacy
+
+    with legacy.connect() as conn:
+        return conn.execute(sql, params).fetchall()
+
+
+def postgres_counts(table: str, key: str) -> tuple[int, int]:
+    rows, dups = _pg(f"SELECT COUNT(*), COUNT(*) - COUNT(DISTINCT {key}) FROM {table}")[0]
+    return int(rows), int(dups)
+
+
+def postgres_status_counts() -> dict[str, int]:
+    return {s: int(n) for s, n in _pg("SELECT status, COUNT(*) FROM orders GROUP BY status")}
+
+
+def postgres_freshness_seconds(now) -> float | None:
+    newest = _pg("SELECT MAX(updated_at) FROM orders")[0][0]
+    return None if newest is None else round((now - newest).total_seconds(), 1)
+
+
+def legacy_runs() -> list[dict]:
+    cols = ["run_id", "index_name", "started_at", "finished_at", "last_copied_before",
+            "last_copied_after", "documents_copied", "outcome", "note"]
+    return [dict(zip(cols, r)) for r in _pg(f"SELECT {', '.join(cols)} FROM runs ORDER BY run_id")]

@@ -62,6 +62,38 @@ def _check_batches(recording: dict, failures: list[str]) -> None:
             last_cutoff = cutoff
 
 
+def _check_legacy(recording: dict, failures: list[str]) -> None:
+    """Each index's Last-copied time moves only on success, and each run starts
+    from where the previous succeeded run left it (ADR 0009)."""
+    last: dict[str, str | None] = {}
+    for run in recording.get("legacy_runs") or []:
+        index, rid = run.get("index_name"), run.get("run_id")
+        before, after = run.get("last_copied_before"), run.get("last_copied_after")
+        if run.get("outcome") not in BATCH_OUTCOMES:
+            failures.append(f"Legacy run {rid} ({index}): outcome {run.get('outcome')!r}")
+            continue
+        if before != last.get(index):
+            failures.append(f"Legacy run {rid} ({index}): started from {before}, "
+                            f"expected the previous Last-copied time {last.get(index)}")
+        if run["outcome"] == "failed":
+            if after != before:
+                failures.append(f"Legacy run {rid} ({index}): failed but moved the Last-copied time")
+            continue
+        if before and after and _ts(after) < _ts(before):
+            failures.append(f"Legacy run {rid} ({index}): Last-copied time went backwards")
+        if not isinstance(run.get("documents_copied"), int):
+            failures.append(f"Legacy run {rid} ({index}): succeeded but documents copied were not recorded")
+        last[index] = after
+
+
+def _check_benchmark(recording: dict, failures: list[str]) -> None:
+    for q in (recording.get("benchmark") or {}).get("questions", []):
+        if not q.get("answers_match"):
+            failures.append(f"Benchmark {q.get('id')}: StarRocks and Postgres answers differ")
+        elif not (q.get("starrocks_median_ms") and q.get("postgres_median_ms")):
+            failures.append(f"Benchmark {q.get('id')}: timings missing")
+
+
 def check(recording: dict) -> list[str]:
     """Returns a list of failures; an empty list means the Recording passes."""
     failures: list[str] = []
@@ -71,8 +103,17 @@ def check(recording: dict) -> list[str]:
     if recording.get("kind") not in KINDS:
         failures.append(f"unknown kind {recording.get('kind')!r}")
 
-    if recording.get("published") and recording.get("volume") != PUBLISHED.as_dict():
-        failures.append("published Recording does not use the ADR 0006 volume")
+    if recording.get("published"):
+        if recording.get("volume") != PUBLISHED.as_dict():
+            failures.append("published Recording does not use the ADR 0006 volume")
+        if recording.get("kind") == "run":
+            if not recording.get("legacy_runs"):
+                failures.append("published Run has no Legacy pipeline runs")
+            if len((recording.get("benchmark") or {}).get("questions", [])) != 2:
+                failures.append("published Run does not time both Benchmark questions")
+
+    _check_legacy(recording, failures)
+    _check_benchmark(recording, failures)
 
     _check_batches(recording, failures)
 

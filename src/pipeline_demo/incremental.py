@@ -1,6 +1,7 @@
-"""Tickets 03 and 04: load the platform history, let Airflow run scheduled
-incremental Batches while live Orders arrive and change status, then write a
-Recording and check it.
+"""The Run controller (tickets 03-05): load the platform history, run the Modern
+pipeline (Airflow-scheduled SeaTunnel Batches) and the Legacy pipeline (scheduled
+Python jobs into Postgres) side by side while live Orders arrive and change
+status, time the Benchmark questions on both, then write a Recording and check it.
 
     uv run python -m pipeline_demo.incremental --volume test --live-seconds 300
 """
@@ -14,10 +15,11 @@ import threading
 import time
 from datetime import datetime
 
-from pipeline_demo import batch, checker, generator, stores
+from pipeline_demo import batch, benchmark, checker, generator, legacy, stores
 from pipeline_demo.volume import VOLUMES
 
-VERSIONS = {"seatunnel": "3.1.0", "starrocks": "4.2.1", "elasticsearch": "8.19.26", "airflow": "3.4.1"}
+VERSIONS = {"seatunnel": "3.1.0", "starrocks": "4.2.1", "elasticsearch": "8.19.26", "airflow": "3.4.1",
+            "postgres": "17.12"}
 DAG = "seatunnel_batches"
 TABLE_KEYS = {"orders": "order_id", "deposits": "deposit_id", "fund_prices": "price_id"}
 
@@ -25,6 +27,24 @@ TABLE_KEYS = {"orders": "order_id", "deposits": "deposit_id", "fund_prices": "pr
 def airflow(*args: str) -> None:
     subprocess.run(["docker", "compose", "exec", "-T", "airflow", "airflow", *args],
                    cwd=stores.REPO_ROOT, check=True, capture_output=True, text=True)
+
+
+def compose(*args: str) -> None:
+    subprocess.run(["docker", "compose", "--profile", "legacy", *args],
+                   cwd=stores.REPO_ROOT, check=True, capture_output=True, text=True)
+
+
+def wait_for_legacy(last_change: dict[str, datetime], timeout_s: int) -> None:
+    """Waits until every index has a succeeded Legacy run that started after
+    that index last changed in Elasticsearch."""
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        runs = stores.legacy_runs()
+        if all(any(r["index_name"] == i and r["outcome"] == "succeeded" and r["started_at"] > t for r in runs)
+               for i, t in last_change.items()):
+            return
+        time.sleep(10)
+    raise TimeoutError(f"Legacy pipeline did not catch up within {timeout_s}s")
 
 
 def wait_for_batch(after: datetime | None, timeout_s: int) -> dict:
@@ -48,7 +68,7 @@ def iso(v):
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--volume", choices=VOLUMES, default="test")
-    ap.add_argument("--live-seconds", type=int, default=300)
+    ap.add_argument("--live-seconds", type=int, default=600)
     ap.add_argument("--out", default=None)
     ap.add_argument("--skip-history", action="store_true", help="reuse data already loaded")
     args = ap.parse_args()
@@ -59,6 +79,7 @@ def main() -> int:
     print("waiting for the stack ...")
     stores.wait_until_ready()
     airflow("dags", "pause", DAG)
+    compose("stop", "legacy")
 
     timings = {}
     if not args.skip_history:
@@ -71,10 +92,14 @@ def main() -> int:
         stores.apply_starrocks_schema()
         stores.truncate_starrocks(("platform.orders", "platform.deposits", "platform.fund_prices",
                                    "pipeline.batches"))
+        stores.prepare_postgres()
+    history_end = generator.utcnow()
 
     print("unpausing the Batch DAG; the first Batch copies the whole history ...")
     t = time.monotonic()
     airflow("dags", "unpause", DAG)
+    compose("up", "-d", "--build", "legacy")
+    print(f"Legacy schedule started: {legacy.SCHEDULE_MINUTES}")
     first = wait_for_batch(None, timeout_s=3600)
     timings["first_batch_s"] = round(time.monotonic() - t, 1)
     print(f"  first Batch done: {first['documents_written']} documents")
@@ -89,9 +114,12 @@ def main() -> int:
         # newest row is from the history load and says nothing about the pipeline.
         while not stop_sampling.is_set():
             now = generator.utcnow()
-            age = stores.freshness_seconds(now)
-            if age is not None and age <= (now - live_start).total_seconds():
-                samples.append({"at": iso(now), "freshness_s": age})
+            since_live = (now - live_start).total_seconds()
+            ages = {"freshness_s": stores.freshness_seconds(now),
+                    "postgres_freshness_s": stores.postgres_freshness_seconds(now)}
+            ages = {k: (v if v is not None and v <= since_live else None) for k, v in ages.items()}
+            if any(v is not None for v in ages.values()):
+                samples.append({"at": iso(now), **ages})
             stop_sampling.wait(10)
 
     sampler = threading.Thread(target=sample, daemon=True)
@@ -104,18 +132,31 @@ def main() -> int:
 
     print("waiting for a Batch whose Cutoff is after the last live write ...")
     wait_for_batch(live_end, timeout_s=600)
+    print("waiting for the Legacy pipeline to catch up ...")
+    wait_for_legacy({"orders": live_end, "deposits": history_end, "fund_prices": history_end}, timeout_s=1800)
     stop_sampling.set()
     sampler.join()
     airflow("dags", "pause", DAG)
     deadline = time.monotonic() + 600
     while any(b["outcome"] == "running" for b in stores.batches()) and time.monotonic() < deadline:
         time.sleep(5)  # let a Batch already in progress finish before recording
+    compose("stop", "legacy")
+    deadline = time.monotonic() + 600
+    while any(r["outcome"] == "running" for r in stores.legacy_runs()) and time.monotonic() < deadline:
+        time.sleep(5)
+
+    print("timing the Benchmark questions on StarRocks and Postgres ...")
+    bench = benchmark.run(generator.utcnow())
+    for q in bench["questions"]:
+        print(f"  {q['id']}: match={q['answers_match']} "
+              f"starrocks={q.get('starrocks_median_ms')}ms postgres={q.get('postgres_median_ms')}ms")
 
     counts, duplicates = {}, {}
     for table, key in TABLE_KEYS.items():
         rows, dups = stores.starrocks_counts(table, key)
-        counts[table] = {"elasticsearch": stores.es_count(table), "starrocks": rows}
-        duplicates[table] = {"starrocks": dups}
+        pg_rows, pg_dups = stores.postgres_counts(table, key)
+        counts[table] = {"elasticsearch": stores.es_count(table), "starrocks": rows, "postgres": pg_rows}
+        duplicates[table] = {"starrocks": dups, "postgres": pg_dups}
 
     batches = []
     for b in stores.batches():
@@ -143,8 +184,12 @@ def main() -> int:
         "freshness": samples,
         "counts": counts,
         "duplicates": duplicates,
+        "legacy_schedule_minutes": legacy.SCHEDULE_MINUTES,
+        "legacy_runs": [{k: iso(v) for k, v in r.items()} for r in stores.legacy_runs()],
+        "benchmark": bench,
         "order_status_counts": {"elasticsearch": stores.es_status_counts(),
-                                "starrocks": stores.starrocks_status_counts()},
+                                "starrocks": stores.starrocks_status_counts(),
+                                "postgres": stores.postgres_status_counts()},
     }
     failures = checker.check(recording)
     recording["check"] = {"passed": not failures, "failures": failures}

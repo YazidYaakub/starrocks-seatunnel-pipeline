@@ -3,20 +3,156 @@
   "kind": "run",
   "published": false,
   "started_at": "2026-12-22 15:00:00",
-  "versions": {"seatunnel": "3.1.0", "starrocks": "4.2.1", "elasticsearch": "8.19.26", "airflow": "3.4.1"},
-  "volume": {"funds": 10, "history_days": 60, "orders": 20000, "deposits": 2000, "investors": 2000, "live_orders_per_second": 20},
+  "versions": {
+    "seatunnel": "3.1.0",
+    "starrocks": "4.2.1",
+    "elasticsearch": "8.19.26",
+    "airflow": "3.4.1"
+  },
+  "volume": {
+    "funds": 10,
+    "history_days": 60,
+    "orders": 20000,
+    "deposits": 2000,
+    "investors": 2000,
+    "live_orders_per_second": 20
+  },
   "overlap_s": 120,
   "batches": [
-    {"number": 1, "window_start": "1970-01-01 00:00:00", "cutoff": "2026-12-22 15:02:00", "outcome": "succeeded", "documents_read": 22600, "documents_written": 22600},
-    {"number": 2, "window_start": "2026-12-22 15:00:00", "cutoff": "2026-12-22 15:03:00", "outcome": "failed", "documents_read": null, "documents_written": null},
-    {"number": 3, "window_start": "2026-12-22 15:00:00", "cutoff": "2026-12-22 15:04:00", "outcome": "succeeded", "documents_read": 2600, "documents_written": 2600},
-    {"number": 4, "window_start": "2026-12-22 15:02:00", "cutoff": "2026-12-22 15:05:00", "outcome": "succeeded", "documents_read": 3400, "documents_written": 3400}
+    {
+      "number": 1,
+      "window_start": "1970-01-01 00:00:00",
+      "cutoff": "2026-12-22 15:02:00",
+      "outcome": "succeeded",
+      "documents_read": 22600,
+      "documents_written": 22600
+    },
+    {
+      "number": 2,
+      "window_start": "2026-12-22 15:00:00",
+      "cutoff": "2026-12-22 15:03:00",
+      "outcome": "failed",
+      "documents_read": null,
+      "documents_written": null
+    },
+    {
+      "number": 3,
+      "window_start": "2026-12-22 15:00:00",
+      "cutoff": "2026-12-22 15:04:00",
+      "outcome": "succeeded",
+      "documents_read": 2600,
+      "documents_written": 2600
+    },
+    {
+      "number": 4,
+      "window_start": "2026-12-22 15:02:00",
+      "cutoff": "2026-12-22 15:05:00",
+      "outcome": "succeeded",
+      "documents_read": 3400,
+      "documents_written": 3400
+    }
   ],
   "counts": {
-    "orders": {"elasticsearch": 26000, "starrocks": 26000},
-    "deposits": {"elasticsearch": 2000, "starrocks": 2000},
-    "fund_prices": {"elasticsearch": 600, "starrocks": 600}
+    "orders": {
+      "elasticsearch": 26000,
+      "starrocks": 26000,
+      "postgres": 26000
+    },
+    "deposits": {
+      "elasticsearch": 2000,
+      "starrocks": 2000,
+      "postgres": 2000
+    },
+    "fund_prices": {
+      "elasticsearch": 600,
+      "starrocks": 600,
+      "postgres": 600
+    }
   },
-  "duplicates": {"orders": {"starrocks": 0}, "deposits": {"starrocks": 0}, "fund_prices": {"starrocks": 0}},
-  "order_status_counts": {"elasticsearch": {"filled": 23000, "cancelled": 2500, "pending": 500}, "starrocks": {"filled": 23000, "cancelled": 2500, "pending": 500}}
+  "duplicates": {
+    "orders": {
+      "starrocks": 0,
+      "postgres": 0
+    },
+    "deposits": {
+      "starrocks": 0,
+      "postgres": 0
+    },
+    "fund_prices": {
+      "starrocks": 0,
+      "postgres": 0
+    }
+  },
+  "order_status_counts": {
+    "elasticsearch": {
+      "filled": 23000,
+      "cancelled": 2500,
+      "pending": 500
+    },
+    "starrocks": {
+      "filled": 23000,
+      "cancelled": 2500,
+      "pending": 500
+    },
+    "postgres": {
+      "filled": 23000,
+      "cancelled": 2500,
+      "pending": 500
+    }
+  },
+  "legacy_runs": [
+    {
+      "run_id": 1,
+      "index_name": "orders",
+      "started_at": "2026-12-22 15:05:00",
+      "last_copied_before": null,
+      "last_copied_after": "2026-12-22 15:04:59.500000",
+      "documents_copied": 23000,
+      "outcome": "succeeded"
+    },
+    {
+      "run_id": 2,
+      "index_name": "deposits",
+      "started_at": "2026-12-22 15:15:00",
+      "last_copied_before": null,
+      "last_copied_after": "2026-12-21 23:00:00.000000",
+      "documents_copied": 2000,
+      "outcome": "succeeded"
+    },
+    {
+      "run_id": 3,
+      "index_name": "orders",
+      "started_at": "2026-12-22 15:10:00",
+      "last_copied_before": "2026-12-22 15:04:59.500000",
+      "last_copied_after": "2026-12-22 15:04:59.500000",
+      "documents_copied": null,
+      "outcome": "failed"
+    },
+    {
+      "run_id": 4,
+      "index_name": "orders",
+      "started_at": "2026-12-22 15:15:00",
+      "last_copied_before": "2026-12-22 15:04:59.500000",
+      "last_copied_after": "2026-12-22 15:14:59.700000",
+      "documents_copied": 9100,
+      "outcome": "succeeded"
+    }
+  ],
+  "benchmark": {
+    "reference_time": "2026-12-22 15:20:00",
+    "questions": [
+      {
+        "id": "aum_per_fund_per_day",
+        "answers_match": true,
+        "starrocks_median_ms": 80.1,
+        "postgres_median_ms": 900.2
+      },
+      {
+        "id": "order_volume_per_fund_per_hour_30d",
+        "answers_match": true,
+        "starrocks_median_ms": 40.0,
+        "postgres_median_ms": 300.5
+      }
+    ]
+  }
 }

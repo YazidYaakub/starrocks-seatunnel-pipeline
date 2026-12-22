@@ -134,6 +134,29 @@ def history_orders(volume: Volume, prices: dict, start: datetime, rng: random.Ra
     return docs
 
 
+LAUNCH_UNITS = 50_000
+
+
+def launch_orders(volume: Volume, prices: dict, start: datetime) -> list[dict]:
+    """One large filled buy per Fund at the start of history, so units held never
+    go below zero (Investors cannot sell units nobody holds yet)."""
+    docs = []
+    for n, fund in enumerate(fund_ids(volume)):
+        created = start + timedelta(minutes=1 + n)
+        docs.append({
+            "order_id": str(uuid.UUID(int=n + 1)),
+            "investor_id": "I000000",
+            "fund_id": fund,
+            "side": "buy",
+            "units": float(LAUNCH_UNITS),
+            "amount": round(LAUNCH_UNITS * prices[(fund, created.date())], 2),
+            "status": "filled",
+            "created_at": fmt(created),
+            "updated_at": fmt(created + timedelta(seconds=30)),
+        })
+    return docs
+
+
 def history_deposits(volume: Volume, start: datetime, rng: random.Random, n: int) -> list[dict]:
     span = volume.history_days * 86_400
     docs = []
@@ -174,13 +197,16 @@ def load_history(es: httpx.Client, volume: Volume, seed: int = 7, workers: int =
         with httpx.Client(base_url=str(es.base_url), timeout=120) as client:
             return bulk(client, index, make(rng, n))
 
+    launch = launch_orders(volume, prices, start)
+    written["orders"] = bulk(es, "orders", launch)
+
     with ThreadPoolExecutor(workers) as pool:
         written["deposits"] = sum(pool.map(
             lambda c: write("deposits", lambda r, n: history_deposits(volume, start, r, n), *c),
             chunks(volume.deposits)))
-        written["orders"] = sum(pool.map(
+        written["orders"] += sum(pool.map(
             lambda c: write("orders", lambda r, n: history_orders(volume, prices, start, r, n), *c),
-            chunks(volume.orders)))
+            chunks(volume.orders - len(launch))))
 
     for index in INDICES:
         es.post(f"/{index}/_refresh").raise_for_status()

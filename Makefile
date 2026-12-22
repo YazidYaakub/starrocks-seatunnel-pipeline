@@ -1,7 +1,7 @@
 .PHONY: up down tracer incremental check test replay clean
 
 VOLUME ?= test
-LIVE   ?= 300
+LIVE   ?= 600
 
 up:            ## Build and start the stack (Elasticsearch, StarRocks, SeaTunnel server, Postgres, Airflow)
 	docker compose up -d --build --wait
