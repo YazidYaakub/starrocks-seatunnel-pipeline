@@ -98,11 +98,19 @@ def main() -> int:
     print("unpausing the Batch DAG; the first Batch copies the whole history ...")
     t = time.monotonic()
     airflow("dags", "unpause", DAG)
-    compose("up", "-d", "--build", "legacy")
-    print(f"Legacy schedule started: {legacy.SCHEDULE_MINUTES}")
     first = wait_for_batch(None, timeout_s=3600)
     timings["first_batch_s"] = round(time.monotonic() - t, 1)
     print(f"  first Batch done: {first['documents_written']} documents")
+
+    # The Legacy pipeline's first copy, like the Modern pipeline's first Batch,
+    # happens before live Orders start, so both begin the live part caught up.
+    print("Legacy pipeline: first copy of every index ...")
+    t = time.monotonic()
+    for index in legacy.SCHEDULE_MINUTES:
+        print(f"  {legacy.copy_index(index)}")
+    timings["legacy_first_copy_s"] = round(time.monotonic() - t, 1)
+    compose("up", "-d", "--build", "legacy")
+    print(f"  done in {timings['legacy_first_copy_s']}s; Legacy schedule started: {legacy.SCHEDULE_MINUTES}")
 
     samples: list[dict] = []
     stop_sampling = threading.Event()
@@ -128,14 +136,14 @@ def main() -> int:
     with stores.elasticsearch() as es:
         live = generator.run_live(es, volume, args.live_seconds)
     live_end = generator.utcnow()
+    stop_sampling.set()  # Freshness only means something while live Orders arrive
+    sampler.join()
     print(f"  {live}")
 
     print("waiting for a Batch whose Cutoff is after the last live write ...")
     wait_for_batch(live_end, timeout_s=600)
     print("waiting for the Legacy pipeline to catch up ...")
     wait_for_legacy({"orders": live_end, "deposits": history_end, "fund_prices": history_end}, timeout_s=1800)
-    stop_sampling.set()
-    sampler.join()
     airflow("dags", "pause", DAG)
     deadline = time.monotonic() + 600
     while any(b["outcome"] == "running" for b in stores.batches()) and time.monotonic() < deadline:

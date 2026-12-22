@@ -40,7 +40,9 @@ def search_pages(es: httpx.Client, index: str, after: datetime | None):
     try:
         while True:
             body = {"size": PAGE, "query": query, "pit": {"id": pit, "keep_alive": "5m"},
-                    "sort": [{"updated_at": "asc"}, {KEYS[index]: "asc"}], "track_total_hits": False}
+                    # Sort on the date alone: the point in time adds its own tiebreaker, and a
+                    # second sort field disables Elasticsearch's date-sort shortcut (8x slower).
+                    "sort": [{"updated_at": "asc"}], "track_total_hits": False}
             if search_after:
                 body["search_after"] = search_after
             resp = es.post("/_search", json=body).raise_for_status().json()
