@@ -1,0 +1,2823 @@
+{
+  "schema_version": 1,
+  "kind": "drill",
+  "published": true,
+  "started_at": "2026-12-22 18:13:42.512651",
+  "finished_at": "2026-12-22 18:35:22.943658",
+  "versions": {
+    "seatunnel": "3.1.0",
+    "starrocks": "4.2.1",
+    "elasticsearch": "8.19.26",
+    "airflow": "3.4.1",
+    "postgres": "17.12"
+  },
+  "machine": "Azure Standard_D4as_v4 (4 vCPU, 16 GB), East Asia",
+  "volume": {
+    "funds": 10,
+    "history_days": 730,
+    "orders": 3000000,
+    "deposits": 300000,
+    "investors": 50000,
+    "live_orders_per_second": 20
+  },
+  "overlap_s": 120,
+  "timings": {
+    "history_load_s": 133.9,
+    "first_batch_s": 139.7,
+    "legacy_first_copy_s": 158.9
+  },
+  "live": {
+    "inserted": 12000,
+    "updated": 10288,
+    "still_pending": 1712
+  },
+  "batches": [
+    {
+      "number": 1,
+      "window_start": "1970-01-01 00:00:00",
+      "cutoff": "2026-12-22 18:16:00",
+      "started_at": "2026-12-22 18:16:37.844784",
+      "duration_s": 126.664494,
+      "outcome": "succeeded",
+      "documents_read": 3307300,
+      "documents_written": 3307300,
+      "seatunnel_job_id": "1187821013442756609",
+      "note": "SeaTunnel job FINISHED"
+    },
+    {
+      "number": 2,
+      "window_start": "2026-12-22 18:14:00",
+      "cutoff": "2026-12-22 18:18:00",
+      "started_at": "2026-12-22 18:18:46.459998",
+      "duration_s": 2.410451,
+      "outcome": "succeeded",
+      "documents_read": 0,
+      "documents_written": 0,
+      "seatunnel_job_id": "1187821013442953217",
+      "note": "SeaTunnel job FINISHED"
+    },
+    {
+      "number": 3,
+      "window_start": "2026-12-22 18:16:00",
+      "cutoff": "2026-12-22 18:19:00",
+      "started_at": "2026-12-22 18:19:00.577721",
+      "duration_s": 2.448687,
+      "outcome": "succeeded",
+      "documents_read": 0,
+      "documents_written": 0,
+      "seatunnel_job_id": "1187821013443149825",
+      "note": "SeaTunnel job FINISHED"
+    },
+    {
+      "number": 4,
+      "window_start": "2026-12-22 18:17:00",
+      "cutoff": "2026-12-22 18:20:00",
+      "started_at": "2026-12-22 18:20:00.433464",
+      "duration_s": 2.686928,
+      "outcome": "succeeded",
+      "documents_read": 0,
+      "documents_written": 0,
+      "seatunnel_job_id": "1187821013443346433",
+      "note": "SeaTunnel job FINISHED"
+    },
+    {
+      "number": 5,
+      "window_start": "2026-12-22 18:18:00",
+      "cutoff": "2026-12-22 18:21:00",
+      "started_at": "2026-12-22 18:21:00.463501",
+      "duration_s": 2.421213,
+      "outcome": "succeeded",
+      "documents_read": 0,
+      "documents_written": 0,
+      "seatunnel_job_id": "1187821013443543041",
+      "note": "SeaTunnel job FINISHED"
+    },
+    {
+      "number": 6,
+      "window_start": "2026-12-22 18:19:00",
+      "cutoff": "2026-12-22 18:22:00",
+      "started_at": "2026-12-22 18:22:00.896876",
+      "duration_s": 2.412798,
+      "outcome": "succeeded",
+      "documents_read": 399,
+      "documents_written": 399,
+      "seatunnel_job_id": "1187821013443739649",
+      "note": "SeaTunnel job FINISHED"
+    },
+    {
+      "number": 7,
+      "window_start": "2026-12-22 18:20:00",
+      "cutoff": "2026-12-22 18:23:00",
+      "started_at": "2026-12-22 18:23:01.036900",
+      "duration_s": 2.347217,
+      "outcome": "succeeded",
+      "documents_read": 1582,
+      "documents_written": 1582,
+      "seatunnel_job_id": "1187821013443936257",
+      "note": "SeaTunnel job FINISHED"
+    },
+    {
+      "number": 8,
+      "window_start": "2026-12-22 18:21:00",
+      "cutoff": "2026-12-22 18:24:00",
+      "started_at": "2026-12-22 18:24:01.148428",
+      "duration_s": 1.353129,
+      "outcome": "failed",
+      "documents_read": 0,
+      "documents_written": 0,
+      "seatunnel_job_id": "1187821013444132865",
+      "note": "SeaTunnel job CANCELED"
+    },
+    {
+      "number": 9,
+      "window_start": "2026-12-22 18:21:00",
+      "cutoff": "2026-12-22 18:25:00",
+      "started_at": "2026-12-22 18:25:01.253640",
+      "duration_s": 2.347617,
+      "outcome": "succeeded",
+      "documents_read": 3939,
+      "documents_written": 3939,
+      "seatunnel_job_id": "1187821013444329473",
+      "note": "SeaTunnel job FINISHED"
+    },
+    {
+      "number": 10,
+      "window_start": "2026-12-22 18:23:00",
+      "cutoff": "2026-12-22 18:26:00",
+      "started_at": "2026-12-22 18:26:00.504355",
+      "duration_s": 2.357407,
+      "outcome": "succeeded",
+      "documents_read": 4886,
+      "documents_written": 4886,
+      "seatunnel_job_id": "1187821013444526081",
+      "note": "SeaTunnel job FINISHED"
+    },
+    {
+      "number": 11,
+      "window_start": "2026-12-22 18:24:00",
+      "cutoff": "2026-12-22 18:27:00",
+      "started_at": "2026-12-22 18:27:00.929782",
+      "duration_s": 2.34784,
+      "outcome": "succeeded",
+      "documents_read": 5219,
+      "documents_written": 5219,
+      "seatunnel_job_id": "1187823625844031489",
+      "note": "SeaTunnel job FINISHED"
+    },
+    {
+      "number": 12,
+      "window_start": "2026-12-22 18:25:00",
+      "cutoff": "2026-12-22 18:28:00",
+      "started_at": "2026-12-22 18:28:01.344971",
+      "duration_s": 2.338407,
+      "outcome": "succeeded",
+      "documents_read": 5232,
+      "documents_written": 5232,
+      "seatunnel_job_id": "1187823625844228097",
+      "note": "SeaTunnel job FINISHED"
+    },
+    {
+      "number": 13,
+      "window_start": "2026-12-22 18:26:00",
+      "cutoff": "2026-12-22 18:29:00",
+      "started_at": "2026-12-22 18:29:00.743340",
+      "duration_s": 2.348736,
+      "outcome": "succeeded",
+      "documents_read": 5246,
+      "documents_written": 5246,
+      "seatunnel_job_id": "1187823625844424705",
+      "note": "SeaTunnel job FINISHED"
+    },
+    {
+      "number": 14,
+      "window_start": "2026-12-22 18:27:00",
+      "cutoff": "2026-12-22 18:30:00",
+      "started_at": "2026-12-22 18:30:01.146738",
+      "duration_s": 2.391028,
+      "outcome": "succeeded",
+      "documents_read": 5304,
+      "documents_written": 5304,
+      "seatunnel_job_id": "1187823625844621313",
+      "note": "SeaTunnel job FINISHED"
+    },
+    {
+      "number": 15,
+      "window_start": "2026-12-22 18:28:00",
+      "cutoff": "2026-12-22 18:31:00",
+      "started_at": "2026-12-22 18:31:00.535953",
+      "duration_s": 2.362631,
+      "outcome": "succeeded",
+      "documents_read": 5298,
+      "documents_written": 5298,
+      "seatunnel_job_id": "1187823625844817921",
+      "note": "SeaTunnel job FINISHED"
+    },
+    {
+      "number": 16,
+      "window_start": "2026-12-22 18:29:00",
+      "cutoff": "2026-12-22 18:32:00",
+      "started_at": "2026-12-22 18:32:00.923360",
+      "duration_s": 2.339291,
+      "outcome": "succeeded",
+      "documents_read": 4921,
+      "documents_written": 4921,
+      "seatunnel_job_id": "1187823625845014529",
+      "note": "SeaTunnel job FINISHED"
+    },
+    {
+      "number": 17,
+      "window_start": "2026-12-22 18:30:00",
+      "cutoff": "2026-12-22 18:33:00",
+      "started_at": "2026-12-22 18:33:01.097261",
+      "duration_s": 2.359612,
+      "outcome": "succeeded",
+      "documents_read": 3472,
+      "documents_written": 3472,
+      "seatunnel_job_id": "1187823625845211137",
+      "note": "SeaTunnel job FINISHED"
+    },
+    {
+      "number": 18,
+      "window_start": "2026-12-22 18:31:00",
+      "cutoff": "2026-12-22 18:34:00",
+      "started_at": "2026-12-22 18:34:01.188126",
+      "duration_s": 2.410156,
+      "outcome": "succeeded",
+      "documents_read": 1541,
+      "documents_written": 1541,
+      "seatunnel_job_id": "1187823625845407745",
+      "note": "SeaTunnel job FINISHED"
+    },
+    {
+      "number": 19,
+      "window_start": "2026-12-22 18:32:00",
+      "cutoff": "2026-12-22 18:35:00",
+      "started_at": "2026-12-22 18:35:01.324247",
+      "duration_s": 2.341467,
+      "outcome": "succeeded",
+      "documents_read": 0,
+      "documents_written": 0,
+      "seatunnel_job_id": "1187823625845604353",
+      "note": "SeaTunnel job FINISHED"
+    }
+  ],
+  "freshness": [
+    {
+      "at": "2026-12-22 18:22:11.367196",
+      "freshness_s": 11.9,
+      "postgres_freshness_s": null
+    },
+    {
+      "at": "2026-12-22 18:22:21.581964",
+      "freshness_s": 22.1,
+      "postgres_freshness_s": null
+    },
+    {
+      "at": "2026-12-22 18:22:31.805049",
+      "freshness_s": 32.3,
+      "postgres_freshness_s": null
+    },
+    {
+      "at": "2026-12-22 18:22:42.020844",
+      "freshness_s": 42.5,
+      "postgres_freshness_s": null
+    },
+    {
+      "at": "2026-12-22 18:22:52.232204",
+      "freshness_s": 52.7,
+      "postgres_freshness_s": null
+    },
+    {
+      "at": "2026-12-22 18:23:02.443713",
+      "freshness_s": 62.9,
+      "postgres_freshness_s": null
+    },
+    {
+      "at": "2026-12-22 18:23:12.662370",
+      "freshness_s": 13.2,
+      "postgres_freshness_s": null
+    },
+    {
+      "at": "2026-12-22 18:23:22.902531",
+      "freshness_s": 23.4,
+      "postgres_freshness_s": null
+    },
+    {
+      "at": "2026-12-22 18:23:33.131602",
+      "freshness_s": 33.6,
+      "postgres_freshness_s": null
+    },
+    {
+      "at": "2026-12-22 18:23:43.352190",
+      "freshness_s": 43.8,
+      "postgres_freshness_s": null
+    },
+    {
+      "at": "2026-12-22 18:23:53.577827",
+      "freshness_s": 54.1,
+      "postgres_freshness_s": null
+    },
+    {
+      "at": "2026-12-22 18:24:03.808534",
+      "freshness_s": 64.3,
+      "postgres_freshness_s": null
+    },
+    {
+      "at": "2026-12-22 18:24:14.028890",
+      "freshness_s": 74.5,
+      "postgres_freshness_s": null
+    },
+    {
+      "at": "2026-12-22 18:24:24.242533",
+      "freshness_s": 84.7,
+      "postgres_freshness_s": null
+    },
+    {
+      "at": "2026-12-22 18:24:34.456562",
+      "freshness_s": 94.9,
+      "postgres_freshness_s": null
+    },
+    {
+      "at": "2026-12-22 18:24:44.681208",
+      "freshness_s": 105.2,
+      "postgres_freshness_s": null
+    },
+    {
+      "at": "2026-12-22 18:24:54.901183",
+      "freshness_s": 115.4,
+      "postgres_freshness_s": null
+    },
+    {
+      "at": "2026-12-22 18:25:05.116068",
+      "freshness_s": 5.6,
+      "postgres_freshness_s": 5.6
+    },
+    {
+      "at": "2026-12-22 18:25:15.335547",
+      "freshness_s": 15.8,
+      "postgres_freshness_s": 15.8
+    },
+    {
+      "at": "2026-12-22 18:25:25.547787",
+      "freshness_s": 26.0,
+      "postgres_freshness_s": 26.0
+    },
+    {
+      "at": "2026-12-22 18:25:35.764546",
+      "freshness_s": 36.2,
+      "postgres_freshness_s": 36.2
+    },
+    {
+      "at": "2026-12-22 18:25:45.978139",
+      "freshness_s": 46.5,
+      "postgres_freshness_s": 46.5
+    },
+    {
+      "at": "2026-12-22 18:25:56.198400",
+      "freshness_s": 56.7,
+      "postgres_freshness_s": 56.7
+    },
+    {
+      "at": "2026-12-22 18:26:06.417862",
+      "freshness_s": 6.9,
+      "postgres_freshness_s": 66.9
+    },
+    {
+      "at": "2026-12-22 18:26:16.635324",
+      "freshness_s": 17.1,
+      "postgres_freshness_s": 77.1
+    },
+    {
+      "at": "2026-12-22 18:26:26.852045",
+      "freshness_s": 27.3,
+      "postgres_freshness_s": 87.3
+    },
+    {
+      "at": "2026-12-22 18:26:37.066502",
+      "freshness_s": 37.5,
+      "postgres_freshness_s": 97.5
+    },
+    {
+      "at": "2026-12-22 18:26:47.284157",
+      "freshness_s": 47.8,
+      "postgres_freshness_s": 107.8
+    },
+    {
+      "at": "2026-12-22 18:26:57.497655",
+      "freshness_s": 58.0,
+      "postgres_freshness_s": 118.0
+    },
+    {
+      "at": "2026-12-22 18:27:07.717186",
+      "freshness_s": 8.2,
+      "postgres_freshness_s": 128.2
+    },
+    {
+      "at": "2026-12-22 18:27:17.931031",
+      "freshness_s": 18.4,
+      "postgres_freshness_s": 138.4
+    },
+    {
+      "at": "2026-12-22 18:27:28.147251",
+      "freshness_s": 28.6,
+      "postgres_freshness_s": 148.6
+    },
+    {
+      "at": "2026-12-22 18:27:38.365853",
+      "freshness_s": 38.8,
+      "postgres_freshness_s": 158.8
+    },
+    {
+      "at": "2026-12-22 18:27:48.591877",
+      "freshness_s": 49.1,
+      "postgres_freshness_s": 169.1
+    },
+    {
+      "at": "2026-12-22 18:27:58.821975",
+      "freshness_s": 59.3,
+      "postgres_freshness_s": 179.3
+    },
+    {
+      "at": "2026-12-22 18:28:09.047272",
+      "freshness_s": 9.5,
+      "postgres_freshness_s": 189.5
+    },
+    {
+      "at": "2026-12-22 18:28:19.267662",
+      "freshness_s": 19.7,
+      "postgres_freshness_s": 199.7
+    },
+    {
+      "at": "2026-12-22 18:28:29.486298",
+      "freshness_s": 29.9,
+      "postgres_freshness_s": 210.0
+    },
+    {
+      "at": "2026-12-22 18:28:39.703642",
+      "freshness_s": 40.2,
+      "postgres_freshness_s": 220.2
+    },
+    {
+      "at": "2026-12-22 18:28:49.921074",
+      "freshness_s": 50.4,
+      "postgres_freshness_s": 230.4
+    },
+    {
+      "at": "2026-12-22 18:29:00.140381",
+      "freshness_s": 60.6,
+      "postgres_freshness_s": 240.6
+    },
+    {
+      "at": "2026-12-22 18:29:10.356144",
+      "freshness_s": 10.8,
+      "postgres_freshness_s": 250.8
+    },
+    {
+      "at": "2026-12-22 18:29:20.575745",
+      "freshness_s": 21.0,
+      "postgres_freshness_s": 261.1
+    },
+    {
+      "at": "2026-12-22 18:29:30.810939",
+      "freshness_s": 31.3,
+      "postgres_freshness_s": 271.3
+    },
+    {
+      "at": "2026-12-22 18:29:41.047692",
+      "freshness_s": 41.5,
+      "postgres_freshness_s": 281.5
+    },
+    {
+      "at": "2026-12-22 18:29:51.284484",
+      "freshness_s": 51.7,
+      "postgres_freshness_s": 291.8
+    },
+    {
+      "at": "2026-12-22 18:30:01.516707",
+      "freshness_s": 62.0,
+      "postgres_freshness_s": 2.0
+    },
+    {
+      "at": "2026-12-22 18:30:11.745287",
+      "freshness_s": 12.2,
+      "postgres_freshness_s": 12.2
+    },
+    {
+      "at": "2026-12-22 18:30:21.970464",
+      "freshness_s": 22.4,
+      "postgres_freshness_s": 22.4
+    },
+    {
+      "at": "2026-12-22 18:30:32.188361",
+      "freshness_s": 32.6,
+      "postgres_freshness_s": 32.6
+    },
+    {
+      "at": "2026-12-22 18:30:42.405540",
+      "freshness_s": 42.9,
+      "postgres_freshness_s": 42.9
+    },
+    {
+      "at": "2026-12-22 18:30:52.626295",
+      "freshness_s": 53.1,
+      "postgres_freshness_s": 53.1
+    },
+    {
+      "at": "2026-12-22 18:31:02.846366",
+      "freshness_s": 3.3,
+      "postgres_freshness_s": 63.3
+    },
+    {
+      "at": "2026-12-22 18:31:13.127662",
+      "freshness_s": 13.6,
+      "postgres_freshness_s": 73.6
+    },
+    {
+      "at": "2026-12-22 18:31:23.348675",
+      "freshness_s": 23.8,
+      "postgres_freshness_s": 83.8
+    },
+    {
+      "at": "2026-12-22 18:31:33.603944",
+      "freshness_s": 34.0,
+      "postgres_freshness_s": 94.1
+    }
+  ],
+  "counts": {
+    "orders": {
+      "elasticsearch": 3012002,
+      "starrocks": 3012001,
+      "postgres": 3012000
+    },
+    "deposits": {
+      "elasticsearch": 300000,
+      "starrocks": 300000,
+      "postgres": 300000
+    },
+    "fund_prices": {
+      "elasticsearch": 7300,
+      "starrocks": 7300,
+      "postgres": 7300
+    }
+  },
+  "duplicates": {
+    "orders": {
+      "starrocks": 0,
+      "postgres": 0
+    },
+    "deposits": {
+      "starrocks": 0,
+      "postgres": 0
+    },
+    "fund_prices": {
+      "starrocks": 0,
+      "postgres": 0
+    }
+  },
+  "legacy_schedule_minutes": {
+    "orders": 5,
+    "deposits": 15,
+    "fund_prices": 15
+  },
+  "legacy_runs": [
+    {
+      "run_id": 1,
+      "index_name": "orders",
+      "started_at": "2026-12-22 18:18:49.237130",
+      "finished_at": "2026-12-22 18:21:17.128108",
+      "last_copied_before": null,
+      "last_copied_after": "2026-12-22 00:08:50.845905",
+      "documents_copied": 3000000,
+      "outcome": "succeeded",
+      "note": null
+    },
+    {
+      "run_id": 2,
+      "index_name": "deposits",
+      "started_at": "2026-12-22 18:21:17.143342",
+      "finished_at": "2026-12-22 18:21:27.884329",
+      "last_copied_before": null,
+      "last_copied_after": "2026-12-21 23:50:03.499891",
+      "documents_copied": 300000,
+      "outcome": "succeeded",
+      "note": null
+    },
+    {
+      "run_id": 3,
+      "index_name": "fund_prices",
+      "started_at": "2026-12-22 18:21:27.893871",
+      "finished_at": "2026-12-22 18:21:28.123071",
+      "last_copied_before": null,
+      "last_copied_after": "2026-12-21 18:00:00",
+      "documents_copied": 7300,
+      "outcome": "succeeded",
+      "note": null
+    },
+    {
+      "run_id": 4,
+      "index_name": "orders",
+      "started_at": "2026-12-22 18:25:00.000155",
+      "finished_at": "2026-12-22 18:25:00.244863",
+      "last_copied_before": "2026-12-22 00:08:50.845905",
+      "last_copied_after": "2026-12-22 18:24:59.522566",
+      "documents_copied": 4000,
+      "outcome": "succeeded",
+      "note": null
+    },
+    {
+      "run_id": 5,
+      "index_name": "fund_prices",
+      "started_at": "2026-12-22 18:30:00.000184",
+      "finished_at": "2026-12-22 18:30:00.030846",
+      "last_copied_before": "2026-12-21 18:00:00",
+      "last_copied_after": "2026-12-21 18:00:00",
+      "documents_copied": 0,
+      "outcome": "succeeded",
+      "note": null
+    },
+    {
+      "run_id": 6,
+      "index_name": "orders",
+      "started_at": "2026-12-22 18:30:00.000453",
+      "finished_at": "2026-12-22 18:30:00.476312",
+      "last_copied_before": "2026-12-22 18:24:59.522566",
+      "last_copied_after": "2026-12-22 18:29:59.552523",
+      "documents_copied": 7688,
+      "outcome": "succeeded",
+      "note": null
+    },
+    {
+      "run_id": 7,
+      "index_name": "deposits",
+      "started_at": "2026-12-22 18:30:00.000608",
+      "finished_at": "2026-12-22 18:30:00.037256",
+      "last_copied_before": "2026-12-21 23:50:03.499891",
+      "last_copied_after": "2026-12-21 23:50:03.499891",
+      "documents_copied": 0,
+      "outcome": "succeeded",
+      "note": null
+    },
+    {
+      "run_id": 8,
+      "index_name": "orders",
+      "started_at": "2026-12-22 18:35:00.000132",
+      "finished_at": "2026-12-22 18:35:00.185378",
+      "last_copied_before": "2026-12-22 18:29:59.552523",
+      "last_copied_after": "2026-12-22 18:31:39.563263",
+      "documents_copied": 3472,
+      "outcome": "succeeded",
+      "note": null
+    }
+  ],
+  "order_status_counts": {
+    "elasticsearch": {
+      "filled": 2709132,
+      "cancelled": 301158,
+      "pending": 1712
+    },
+    "starrocks": {
+      "pending": 1712,
+      "filled": 2709131,
+      "cancelled": 301158
+    },
+    "postgres": {
+      "cancelled": 301158,
+      "filled": 2709130,
+      "pending": 1712
+    }
+  },
+  "resources": {
+    "every_s": 15,
+    "peak_total_mem_mb": 7911.7,
+    "peak_per_container": {
+      "airflow": {
+        "mem_mb": 1664.0,
+        "cpu_pct": 100.02
+      },
+      "seatunnel-server": {
+        "mem_mb": 641.9,
+        "cpu_pct": 174.77
+      },
+      "elasticsearch": {
+        "mem_mb": 2783.2,
+        "cpu_pct": 141.94
+      },
+      "postgres": {
+        "mem_mb": 807.3,
+        "cpu_pct": 52.98
+      },
+      "starrocks": {
+        "mem_mb": 2359.3,
+        "cpu_pct": 57.4
+      },
+      "legacy": {
+        "mem_mb": 43.3,
+        "cpu_pct": 9.91
+      }
+    },
+    "samples": [
+      {
+        "at": "2026-12-22 18:14:13.801360",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1094.7,
+            "cpu_pct": 6.43
+          },
+          "seatunnel-server": {
+            "mem_mb": 278.1,
+            "cpu_pct": 0.88
+          },
+          "elasticsearch": {
+            "mem_mb": 1718.3,
+            "cpu_pct": 139.58
+          },
+          "postgres": {
+            "mem_mb": 791.5,
+            "cpu_pct": 1.68
+          },
+          "starrocks": {
+            "mem_mb": 2118.7,
+            "cpu_pct": 22.9
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:14:30.914849",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1096.7,
+            "cpu_pct": 4.99
+          },
+          "seatunnel-server": {
+            "mem_mb": 278.9,
+            "cpu_pct": 2.43
+          },
+          "elasticsearch": {
+            "mem_mb": 1728.5,
+            "cpu_pct": 96.44
+          },
+          "postgres": {
+            "mem_mb": 792.8,
+            "cpu_pct": 9.23
+          },
+          "starrocks": {
+            "mem_mb": 2121.7,
+            "cpu_pct": 1.33
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:14:48.113119",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1096.7,
+            "cpu_pct": 4.78
+          },
+          "seatunnel-server": {
+            "mem_mb": 282.2,
+            "cpu_pct": 5.22
+          },
+          "elasticsearch": {
+            "mem_mb": 1737.7,
+            "cpu_pct": 107.25
+          },
+          "postgres": {
+            "mem_mb": 793.1,
+            "cpu_pct": 1.49
+          },
+          "starrocks": {
+            "mem_mb": 2120.7,
+            "cpu_pct": 1.25
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:15:05.260142",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1097.7,
+            "cpu_pct": 4.03
+          },
+          "seatunnel-server": {
+            "mem_mb": 282.2,
+            "cpu_pct": 0.78
+          },
+          "elasticsearch": {
+            "mem_mb": 1736.7,
+            "cpu_pct": 87.0
+          },
+          "postgres": {
+            "mem_mb": 793.1,
+            "cpu_pct": 1.36
+          },
+          "starrocks": {
+            "mem_mb": 2129.9,
+            "cpu_pct": 8.86
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:15:22.402374",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1099.8,
+            "cpu_pct": 2.99
+          },
+          "seatunnel-server": {
+            "mem_mb": 283.7,
+            "cpu_pct": 5.17
+          },
+          "elasticsearch": {
+            "mem_mb": 1744.9,
+            "cpu_pct": 1.17
+          },
+          "postgres": {
+            "mem_mb": 793.0,
+            "cpu_pct": 1.04
+          },
+          "starrocks": {
+            "mem_mb": 2124.8,
+            "cpu_pct": 18.65
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:15:39.555265",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1099.8,
+            "cpu_pct": 24.53
+          },
+          "seatunnel-server": {
+            "mem_mb": 283.8,
+            "cpu_pct": 1.28
+          },
+          "elasticsearch": {
+            "mem_mb": 1744.9,
+            "cpu_pct": 94.15
+          },
+          "postgres": {
+            "mem_mb": 792.7,
+            "cpu_pct": 2.47
+          },
+          "starrocks": {
+            "mem_mb": 2119.7,
+            "cpu_pct": 1.2
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:15:56.666984",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1099.8,
+            "cpu_pct": 6.86
+          },
+          "seatunnel-server": {
+            "mem_mb": 298.7,
+            "cpu_pct": 1.21
+          },
+          "elasticsearch": {
+            "mem_mb": 1755.1,
+            "cpu_pct": 92.43
+          },
+          "postgres": {
+            "mem_mb": 793.0,
+            "cpu_pct": 2.18
+          },
+          "starrocks": {
+            "mem_mb": 2118.7,
+            "cpu_pct": 1.42
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:16:13.865610",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1100.8,
+            "cpu_pct": 3.76
+          },
+          "seatunnel-server": {
+            "mem_mb": 298.8,
+            "cpu_pct": 0.73
+          },
+          "elasticsearch": {
+            "mem_mb": 1852.4,
+            "cpu_pct": 141.94
+          },
+          "postgres": {
+            "mem_mb": 792.7,
+            "cpu_pct": 1.41
+          },
+          "starrocks": {
+            "mem_mb": 2122.8,
+            "cpu_pct": 3.75
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:16:30.996406",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1104.9,
+            "cpu_pct": 100.02
+          },
+          "seatunnel-server": {
+            "mem_mb": 299.1,
+            "cpu_pct": 0.77
+          },
+          "elasticsearch": {
+            "mem_mb": 1800.2,
+            "cpu_pct": 30.29
+          },
+          "postgres": {
+            "mem_mb": 773.1,
+            "cpu_pct": 1.52
+          },
+          "starrocks": {
+            "mem_mb": 2120.7,
+            "cpu_pct": 1.85
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:16:48.082137",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1280.0,
+            "cpu_pct": 3.26
+          },
+          "seatunnel-server": {
+            "mem_mb": 497.8,
+            "cpu_pct": 174.77
+          },
+          "elasticsearch": {
+            "mem_mb": 2006.0,
+            "cpu_pct": 51.42
+          },
+          "postgres": {
+            "mem_mb": 775.8,
+            "cpu_pct": 9.68
+          },
+          "starrocks": {
+            "mem_mb": 2159.6,
+            "cpu_pct": 1.98
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:17:05.187857",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1279.0,
+            "cpu_pct": 6.35
+          },
+          "seatunnel-server": {
+            "mem_mb": 559.2,
+            "cpu_pct": 145.59
+          },
+          "elasticsearch": {
+            "mem_mb": 2284.5,
+            "cpu_pct": 90.88
+          },
+          "postgres": {
+            "mem_mb": 775.8,
+            "cpu_pct": 9.15
+          },
+          "starrocks": {
+            "mem_mb": 2220.0,
+            "cpu_pct": 13.99
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:17:22.308856",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1280.0,
+            "cpu_pct": 5.64
+          },
+          "seatunnel-server": {
+            "mem_mb": 577.6,
+            "cpu_pct": 108.16
+          },
+          "elasticsearch": {
+            "mem_mb": 2469.9,
+            "cpu_pct": 97.41
+          },
+          "postgres": {
+            "mem_mb": 776.0,
+            "cpu_pct": 1.71
+          },
+          "starrocks": {
+            "mem_mb": 2215.9,
+            "cpu_pct": 24.13
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:17:39.432463",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1280.0,
+            "cpu_pct": 9.67
+          },
+          "seatunnel-server": {
+            "mem_mb": 584.1,
+            "cpu_pct": 110.96
+          },
+          "elasticsearch": {
+            "mem_mb": 2499.6,
+            "cpu_pct": 51.61
+          },
+          "postgres": {
+            "mem_mb": 776.0,
+            "cpu_pct": 1.99
+          },
+          "starrocks": {
+            "mem_mb": 2266.1,
+            "cpu_pct": 25.59
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:17:56.534435",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1280.0,
+            "cpu_pct": 4.98
+          },
+          "seatunnel-server": {
+            "mem_mb": 614.9,
+            "cpu_pct": 110.56
+          },
+          "elasticsearch": {
+            "mem_mb": 2521.1,
+            "cpu_pct": 38.48
+          },
+          "postgres": {
+            "mem_mb": 775.7,
+            "cpu_pct": 1.71
+          },
+          "starrocks": {
+            "mem_mb": 2255.9,
+            "cpu_pct": 2.11
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:18:13.625914",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1306.6,
+            "cpu_pct": 23.69
+          },
+          "seatunnel-server": {
+            "mem_mb": 615.9,
+            "cpu_pct": 104.64
+          },
+          "elasticsearch": {
+            "mem_mb": 2551.8,
+            "cpu_pct": 38.87
+          },
+          "postgres": {
+            "mem_mb": 775.6,
+            "cpu_pct": 3.64
+          },
+          "starrocks": {
+            "mem_mb": 2359.3,
+            "cpu_pct": 17.09
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:18:30.740354",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1283.1,
+            "cpu_pct": 4.87
+          },
+          "seatunnel-server": {
+            "mem_mb": 617.2,
+            "cpu_pct": 127.38
+          },
+          "elasticsearch": {
+            "mem_mb": 2575.4,
+            "cpu_pct": 36.75
+          },
+          "postgres": {
+            "mem_mb": 775.2,
+            "cpu_pct": 8.38
+          },
+          "starrocks": {
+            "mem_mb": 2355.2,
+            "cpu_pct": 38.01
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:18:47.844361",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1275.9,
+            "cpu_pct": 8.6
+          },
+          "seatunnel-server": {
+            "mem_mb": 619.4,
+            "cpu_pct": 15.14
+          },
+          "elasticsearch": {
+            "mem_mb": 2530.3,
+            "cpu_pct": 5.71
+          },
+          "postgres": {
+            "mem_mb": 778.2,
+            "cpu_pct": 2.35
+          },
+          "starrocks": {
+            "mem_mb": 2340.9,
+            "cpu_pct": 5.45
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:19:04.910160",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1299.5,
+            "cpu_pct": 4.76
+          },
+          "seatunnel-server": {
+            "mem_mb": 629.2,
+            "cpu_pct": 0.61
+          },
+          "elasticsearch": {
+            "mem_mb": 2750.5,
+            "cpu_pct": 59.3
+          },
+          "postgres": {
+            "mem_mb": 791.6,
+            "cpu_pct": 35.12
+          },
+          "starrocks": {
+            "mem_mb": 2336.8,
+            "cpu_pct": 2.15
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:19:21.989176",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1299.5,
+            "cpu_pct": 4.24
+          },
+          "seatunnel-server": {
+            "mem_mb": 618.2,
+            "cpu_pct": 0.61
+          },
+          "elasticsearch": {
+            "mem_mb": 2757.6,
+            "cpu_pct": 59.79
+          },
+          "postgres": {
+            "mem_mb": 795.9,
+            "cpu_pct": 32.75
+          },
+          "starrocks": {
+            "mem_mb": 2351.1,
+            "cpu_pct": 2.85
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:19:39.090540",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1300.5,
+            "cpu_pct": 6.49
+          },
+          "seatunnel-server": {
+            "mem_mb": 618.5,
+            "cpu_pct": 0.51
+          },
+          "elasticsearch": {
+            "mem_mb": 2760.7,
+            "cpu_pct": 52.35
+          },
+          "postgres": {
+            "mem_mb": 800.9,
+            "cpu_pct": 40.12
+          },
+          "starrocks": {
+            "mem_mb": 2345.0,
+            "cpu_pct": 1.68
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:19:56.166076",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1299.5,
+            "cpu_pct": 6.09
+          },
+          "seatunnel-server": {
+            "mem_mb": 618.4,
+            "cpu_pct": 1.3
+          },
+          "elasticsearch": {
+            "mem_mb": 2759.7,
+            "cpu_pct": 51.79
+          },
+          "postgres": {
+            "mem_mb": 805.4,
+            "cpu_pct": 45.04
+          },
+          "starrocks": {
+            "mem_mb": 2345.0,
+            "cpu_pct": 1.15
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:20:13.245676",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1323.0,
+            "cpu_pct": 4.6
+          },
+          "seatunnel-server": {
+            "mem_mb": 622.1,
+            "cpu_pct": 0.51
+          },
+          "elasticsearch": {
+            "mem_mb": 2760.7,
+            "cpu_pct": 53.19
+          },
+          "postgres": {
+            "mem_mb": 806.2,
+            "cpu_pct": 43.64
+          },
+          "starrocks": {
+            "mem_mb": 2343.9,
+            "cpu_pct": 1.18
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:20:30.319539",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1323.0,
+            "cpu_pct": 3.82
+          },
+          "seatunnel-server": {
+            "mem_mb": 622.2,
+            "cpu_pct": 0.58
+          },
+          "elasticsearch": {
+            "mem_mb": 2764.8,
+            "cpu_pct": 52.39
+          },
+          "postgres": {
+            "mem_mb": 807.1,
+            "cpu_pct": 39.61
+          },
+          "starrocks": {
+            "mem_mb": 2343.9,
+            "cpu_pct": 1.5
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:20:47.392523",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1323.0,
+            "cpu_pct": 4.25
+          },
+          "seatunnel-server": {
+            "mem_mb": 622.5,
+            "cpu_pct": 2.08
+          },
+          "elasticsearch": {
+            "mem_mb": 2767.9,
+            "cpu_pct": 51.28
+          },
+          "postgres": {
+            "mem_mb": 807.2,
+            "cpu_pct": 46.54
+          },
+          "starrocks": {
+            "mem_mb": 2342.9,
+            "cpu_pct": 1.15
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:21:04.473865",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1345.5,
+            "cpu_pct": 4.3
+          },
+          "seatunnel-server": {
+            "mem_mb": 627.6,
+            "cpu_pct": 0.57
+          },
+          "elasticsearch": {
+            "mem_mb": 2768.9,
+            "cpu_pct": 52.99
+          },
+          "postgres": {
+            "mem_mb": 807.3,
+            "cpu_pct": 38.05
+          },
+          "starrocks": {
+            "mem_mb": 2342.9,
+            "cpu_pct": 1.87
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:21:21.558425",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1346.6,
+            "cpu_pct": 3.97
+          },
+          "seatunnel-server": {
+            "mem_mb": 627.8,
+            "cpu_pct": 0.64
+          },
+          "elasticsearch": {
+            "mem_mb": 2783.2,
+            "cpu_pct": 55.19
+          },
+          "postgres": {
+            "mem_mb": 807.1,
+            "cpu_pct": 36.51
+          },
+          "starrocks": {
+            "mem_mb": 2347.0,
+            "cpu_pct": 21.59
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:21:38.636374",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1345.5,
+            "cpu_pct": 5.25
+          },
+          "seatunnel-server": {
+            "mem_mb": 627.8,
+            "cpu_pct": 0.54
+          },
+          "elasticsearch": {
+            "mem_mb": 2144.3,
+            "cpu_pct": 1.49
+          },
+          "postgres": {
+            "mem_mb": 798.2,
+            "cpu_pct": 3.79
+          },
+          "starrocks": {
+            "mem_mb": 2238.5,
+            "cpu_pct": 10.42
+          },
+          "legacy": {
+            "mem_mb": 24.7,
+            "cpu_pct": 9.91
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:21:56.721533",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1346.6,
+            "cpu_pct": 3.64
+          },
+          "seatunnel-server": {
+            "mem_mb": 628.1,
+            "cpu_pct": 2.31
+          },
+          "elasticsearch": {
+            "mem_mb": 2154.5,
+            "cpu_pct": 0.47
+          },
+          "postgres": {
+            "mem_mb": 796.3,
+            "cpu_pct": 1.12
+          },
+          "starrocks": {
+            "mem_mb": 2186.2,
+            "cpu_pct": 1.19
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:22:13.791828",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1369.1,
+            "cpu_pct": 3.49
+          },
+          "seatunnel-server": {
+            "mem_mb": 629.0,
+            "cpu_pct": 0.48
+          },
+          "elasticsearch": {
+            "mem_mb": 2198.5,
+            "cpu_pct": 2.07
+          },
+          "postgres": {
+            "mem_mb": 796.6,
+            "cpu_pct": 7.34
+          },
+          "starrocks": {
+            "mem_mb": 2186.2,
+            "cpu_pct": 1.1
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:22:30.865593",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1370.1,
+            "cpu_pct": 3.59
+          },
+          "seatunnel-server": {
+            "mem_mb": 629.0,
+            "cpu_pct": 0.49
+          },
+          "elasticsearch": {
+            "mem_mb": 2205.7,
+            "cpu_pct": 0.63
+          },
+          "postgres": {
+            "mem_mb": 796.6,
+            "cpu_pct": 28.97
+          },
+          "starrocks": {
+            "mem_mb": 2187.3,
+            "cpu_pct": 4.27
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:22:47.939831",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1369.1,
+            "cpu_pct": 8.59
+          },
+          "seatunnel-server": {
+            "mem_mb": 629.0,
+            "cpu_pct": 0.51
+          },
+          "elasticsearch": {
+            "mem_mb": 2205.7,
+            "cpu_pct": 0.48
+          },
+          "postgres": {
+            "mem_mb": 796.4,
+            "cpu_pct": 1.6
+          },
+          "starrocks": {
+            "mem_mb": 2186.2,
+            "cpu_pct": 16.04
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:23:05.014179",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1391.6,
+            "cpu_pct": 5.83
+          },
+          "seatunnel-server": {
+            "mem_mb": 629.4,
+            "cpu_pct": 0.53
+          },
+          "elasticsearch": {
+            "mem_mb": 2206.7,
+            "cpu_pct": 3.75
+          },
+          "postgres": {
+            "mem_mb": 796.1,
+            "cpu_pct": 2.0
+          },
+          "starrocks": {
+            "mem_mb": 2188.3,
+            "cpu_pct": 1.73
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:23:22.084034",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1392.6,
+            "cpu_pct": 3.32
+          },
+          "seatunnel-server": {
+            "mem_mb": 629.6,
+            "cpu_pct": 3.0
+          },
+          "elasticsearch": {
+            "mem_mb": 2209.8,
+            "cpu_pct": 5.34
+          },
+          "postgres": {
+            "mem_mb": 796.1,
+            "cpu_pct": 1.08
+          },
+          "starrocks": {
+            "mem_mb": 2195.5,
+            "cpu_pct": 19.22
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:23:39.163970",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1392.6,
+            "cpu_pct": 5.5
+          },
+          "seatunnel-server": {
+            "mem_mb": 629.5,
+            "cpu_pct": 0.44
+          },
+          "elasticsearch": {
+            "mem_mb": 2208.8,
+            "cpu_pct": 0.6
+          },
+          "postgres": {
+            "mem_mb": 796.8,
+            "cpu_pct": 1.19
+          },
+          "starrocks": {
+            "mem_mb": 2192.4,
+            "cpu_pct": 25.2
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:23:56.239674",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1392.6,
+            "cpu_pct": 4.5
+          },
+          "seatunnel-server": {
+            "mem_mb": 630.0,
+            "cpu_pct": 1.05
+          },
+          "elasticsearch": {
+            "mem_mb": 2207.7,
+            "cpu_pct": 3.61
+          },
+          "postgres": {
+            "mem_mb": 796.2,
+            "cpu_pct": 1.7
+          },
+          "starrocks": {
+            "mem_mb": 2192.4,
+            "cpu_pct": 7.3
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:24:13.313294",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1415.2,
+            "cpu_pct": 3.29
+          },
+          "seatunnel-server": {
+            "mem_mb": 629.6,
+            "cpu_pct": 0.48
+          },
+          "elasticsearch": {
+            "mem_mb": 2207.7,
+            "cpu_pct": 0.63
+          },
+          "postgres": {
+            "mem_mb": 796.3,
+            "cpu_pct": 1.78
+          },
+          "starrocks": {
+            "mem_mb": 2189.3,
+            "cpu_pct": 3.72
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:24:30.383488",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1415.2,
+            "cpu_pct": 3.25
+          },
+          "seatunnel-server": {
+            "mem_mb": 629.8,
+            "cpu_pct": 0.52
+          },
+          "elasticsearch": {
+            "mem_mb": 2207.7,
+            "cpu_pct": 0.54
+          },
+          "postgres": {
+            "mem_mb": 796.5,
+            "cpu_pct": 6.62
+          },
+          "starrocks": {
+            "mem_mb": 2194.4,
+            "cpu_pct": 1.31
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:24:47.454272",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1416.2,
+            "cpu_pct": 3.3
+          },
+          "seatunnel-server": {
+            "mem_mb": 629.9,
+            "cpu_pct": 0.48
+          },
+          "elasticsearch": {
+            "mem_mb": 2211.8,
+            "cpu_pct": 14.75
+          },
+          "postgres": {
+            "mem_mb": 796.6,
+            "cpu_pct": 1.21
+          },
+          "starrocks": {
+            "mem_mb": 2190.3,
+            "cpu_pct": 1.02
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:25:04.529098",
+        "containers": {
+          "legacy": {
+            "mem_mb": 32.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1437.7,
+            "cpu_pct": 3.08
+          },
+          "seatunnel-server": {
+            "mem_mb": 634.7,
+            "cpu_pct": 0.72
+          },
+          "elasticsearch": {
+            "mem_mb": 2212.9,
+            "cpu_pct": 1.6
+          },
+          "postgres": {
+            "mem_mb": 796.5,
+            "cpu_pct": 1.01
+          },
+          "starrocks": {
+            "mem_mb": 2197.5,
+            "cpu_pct": 6.74
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:25:21.598550",
+        "containers": {
+          "legacy": {
+            "mem_mb": 32.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1438.7,
+            "cpu_pct": 6.19
+          },
+          "seatunnel-server": {
+            "mem_mb": 634.6,
+            "cpu_pct": 0.49
+          },
+          "elasticsearch": {
+            "mem_mb": 2217.0,
+            "cpu_pct": 1.85
+          },
+          "postgres": {
+            "mem_mb": 796.8,
+            "cpu_pct": 9.27
+          },
+          "starrocks": {
+            "mem_mb": 2195.5,
+            "cpu_pct": 57.4
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:25:38.673410",
+        "containers": {
+          "legacy": {
+            "mem_mb": 32.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1438.7,
+            "cpu_pct": 3.38
+          },
+          "seatunnel-server": {
+            "mem_mb": 634.8,
+            "cpu_pct": 0.53
+          },
+          "elasticsearch": {
+            "mem_mb": 2217.0,
+            "cpu_pct": 0.6
+          },
+          "postgres": {
+            "mem_mb": 796.4,
+            "cpu_pct": 1.16
+          },
+          "starrocks": {
+            "mem_mb": 2190.3,
+            "cpu_pct": 1.27
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:25:55.745282",
+        "containers": {
+          "legacy": {
+            "mem_mb": 32.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1438.7,
+            "cpu_pct": 3.63
+          },
+          "seatunnel-server": {
+            "mem_mb": 634.8,
+            "cpu_pct": 0.96
+          },
+          "elasticsearch": {
+            "mem_mb": 2217.0,
+            "cpu_pct": 0.56
+          },
+          "postgres": {
+            "mem_mb": 796.7,
+            "cpu_pct": 1.39
+          },
+          "starrocks": {
+            "mem_mb": 2190.3,
+            "cpu_pct": 5.64
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:26:12.817127",
+        "containers": {
+          "legacy": {
+            "mem_mb": 32.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1461.2,
+            "cpu_pct": 3.62
+          },
+          "seatunnel-server": {
+            "mem_mb": 634.9,
+            "cpu_pct": 0.48
+          },
+          "elasticsearch": {
+            "mem_mb": 2217.0,
+            "cpu_pct": 1.59
+          },
+          "postgres": {
+            "mem_mb": 796.4,
+            "cpu_pct": 1.16
+          },
+          "starrocks": {
+            "mem_mb": 2192.4,
+            "cpu_pct": 1.04
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:26:29.887837",
+        "containers": {
+          "legacy": {
+            "mem_mb": 32.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1462.3,
+            "cpu_pct": 3.17
+          },
+          "seatunnel-server": {
+            "mem_mb": 634.9,
+            "cpu_pct": 0.48
+          },
+          "elasticsearch": {
+            "mem_mb": 2217.0,
+            "cpu_pct": 1.67
+          },
+          "postgres": {
+            "mem_mb": 796.8,
+            "cpu_pct": 1.12
+          },
+          "starrocks": {
+            "mem_mb": 2192.4,
+            "cpu_pct": 1.55
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:26:46.959968",
+        "containers": {
+          "legacy": {
+            "mem_mb": 32.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1461.2,
+            "cpu_pct": 3.91
+          },
+          "seatunnel-server": {
+            "mem_mb": 635.2,
+            "cpu_pct": 1.04
+          },
+          "elasticsearch": {
+            "mem_mb": 2217.0,
+            "cpu_pct": 3.43
+          },
+          "postgres": {
+            "mem_mb": 796.4,
+            "cpu_pct": 52.98
+          },
+          "starrocks": {
+            "mem_mb": 2191.4,
+            "cpu_pct": 3.54
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:27:04.031146",
+        "containers": {
+          "legacy": {
+            "mem_mb": 32.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1484.8,
+            "cpu_pct": 3.19
+          },
+          "seatunnel-server": {
+            "mem_mb": 635.2,
+            "cpu_pct": 0.45
+          },
+          "elasticsearch": {
+            "mem_mb": 2217.0,
+            "cpu_pct": 1.7
+          },
+          "postgres": {
+            "mem_mb": 796.6,
+            "cpu_pct": 1.15
+          },
+          "starrocks": {
+            "mem_mb": 2197.5,
+            "cpu_pct": 1.19
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:27:21.110372",
+        "containers": {
+          "legacy": {
+            "mem_mb": 32.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1484.8,
+            "cpu_pct": 3.5
+          },
+          "seatunnel-server": {
+            "mem_mb": 635.2,
+            "cpu_pct": 0.45
+          },
+          "elasticsearch": {
+            "mem_mb": 2217.0,
+            "cpu_pct": 1.35
+          },
+          "postgres": {
+            "mem_mb": 796.1,
+            "cpu_pct": 1.28
+          },
+          "starrocks": {
+            "mem_mb": 2197.5,
+            "cpu_pct": 18.13
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:27:38.194021",
+        "containers": {
+          "legacy": {
+            "mem_mb": 32.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1484.8,
+            "cpu_pct": 4.99
+          },
+          "seatunnel-server": {
+            "mem_mb": 635.5,
+            "cpu_pct": 0.46
+          },
+          "elasticsearch": {
+            "mem_mb": 2217.0,
+            "cpu_pct": 0.57
+          },
+          "postgres": {
+            "mem_mb": 796.8,
+            "cpu_pct": 7.12
+          },
+          "starrocks": {
+            "mem_mb": 2188.3,
+            "cpu_pct": 3.86
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:27:55.265019",
+        "containers": {
+          "legacy": {
+            "mem_mb": 32.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1484.8,
+            "cpu_pct": 3.2
+          },
+          "seatunnel-server": {
+            "mem_mb": 635.2,
+            "cpu_pct": 0.52
+          },
+          "elasticsearch": {
+            "mem_mb": 2217.0,
+            "cpu_pct": 0.53
+          },
+          "postgres": {
+            "mem_mb": 796.5,
+            "cpu_pct": 1.21
+          },
+          "starrocks": {
+            "mem_mb": 2176.0,
+            "cpu_pct": 16.28
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:28:12.336037",
+        "containers": {
+          "legacy": {
+            "mem_mb": 32.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1507.3,
+            "cpu_pct": 5.84
+          },
+          "seatunnel-server": {
+            "mem_mb": 635.9,
+            "cpu_pct": 1.12
+          },
+          "elasticsearch": {
+            "mem_mb": 2217.0,
+            "cpu_pct": 2.44
+          },
+          "postgres": {
+            "mem_mb": 796.7,
+            "cpu_pct": 2.23
+          },
+          "starrocks": {
+            "mem_mb": 2178.0,
+            "cpu_pct": 15.94
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:28:29.410149",
+        "containers": {
+          "legacy": {
+            "mem_mb": 32.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1507.3,
+            "cpu_pct": 3.27
+          },
+          "seatunnel-server": {
+            "mem_mb": 635.4,
+            "cpu_pct": 0.47
+          },
+          "elasticsearch": {
+            "mem_mb": 2217.0,
+            "cpu_pct": 1.53
+          },
+          "postgres": {
+            "mem_mb": 796.4,
+            "cpu_pct": 1.26
+          },
+          "starrocks": {
+            "mem_mb": 2177.0,
+            "cpu_pct": 3.65
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:28:46.481817",
+        "containers": {
+          "legacy": {
+            "mem_mb": 32.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1507.3,
+            "cpu_pct": 3.28
+          },
+          "seatunnel-server": {
+            "mem_mb": 635.6,
+            "cpu_pct": 0.58
+          },
+          "elasticsearch": {
+            "mem_mb": 2217.0,
+            "cpu_pct": 0.67
+          },
+          "postgres": {
+            "mem_mb": 796.9,
+            "cpu_pct": 1.49
+          },
+          "starrocks": {
+            "mem_mb": 2175.0,
+            "cpu_pct": 1.28
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:29:03.551836",
+        "containers": {
+          "legacy": {
+            "mem_mb": 32.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1528.8,
+            "cpu_pct": 3.6
+          },
+          "seatunnel-server": {
+            "mem_mb": 636.6,
+            "cpu_pct": 0.53
+          },
+          "elasticsearch": {
+            "mem_mb": 2217.0,
+            "cpu_pct": 1.57
+          },
+          "postgres": {
+            "mem_mb": 796.3,
+            "cpu_pct": 1.54
+          },
+          "starrocks": {
+            "mem_mb": 2181.1,
+            "cpu_pct": 16.69
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:29:20.641101",
+        "containers": {
+          "legacy": {
+            "mem_mb": 32.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1529.9,
+            "cpu_pct": 18.68
+          },
+          "seatunnel-server": {
+            "mem_mb": 636.7,
+            "cpu_pct": 0.62
+          },
+          "elasticsearch": {
+            "mem_mb": 2218.0,
+            "cpu_pct": 1.6
+          },
+          "postgres": {
+            "mem_mb": 796.4,
+            "cpu_pct": 28.87
+          },
+          "starrocks": {
+            "mem_mb": 2176.0,
+            "cpu_pct": 1.23
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:29:37.757426",
+        "containers": {
+          "legacy": {
+            "mem_mb": 32.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1529.9,
+            "cpu_pct": 3.79
+          },
+          "seatunnel-server": {
+            "mem_mb": 636.9,
+            "cpu_pct": 0.77
+          },
+          "elasticsearch": {
+            "mem_mb": 2218.0,
+            "cpu_pct": 3.31
+          },
+          "postgres": {
+            "mem_mb": 796.7,
+            "cpu_pct": 1.25
+          },
+          "starrocks": {
+            "mem_mb": 2175.0,
+            "cpu_pct": 1.09
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:29:54.829676",
+        "containers": {
+          "legacy": {
+            "mem_mb": 32.4,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1529.9,
+            "cpu_pct": 3.34
+          },
+          "seatunnel-server": {
+            "mem_mb": 636.7,
+            "cpu_pct": 0.44
+          },
+          "elasticsearch": {
+            "mem_mb": 2218.0,
+            "cpu_pct": 0.58
+          },
+          "postgres": {
+            "mem_mb": 796.5,
+            "cpu_pct": 6.37
+          },
+          "starrocks": {
+            "mem_mb": 2175.0,
+            "cpu_pct": 4.36
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:30:11.901518",
+        "containers": {
+          "legacy": {
+            "mem_mb": 39.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1551.4,
+            "cpu_pct": 4.98
+          },
+          "seatunnel-server": {
+            "mem_mb": 639.5,
+            "cpu_pct": 1.09
+          },
+          "elasticsearch": {
+            "mem_mb": 2218.0,
+            "cpu_pct": 1.47
+          },
+          "postgres": {
+            "mem_mb": 796.7,
+            "cpu_pct": 1.74
+          },
+          "starrocks": {
+            "mem_mb": 2177.0,
+            "cpu_pct": 1.09
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:30:29.015091",
+        "containers": {
+          "legacy": {
+            "mem_mb": 39.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1551.4,
+            "cpu_pct": 3.51
+          },
+          "seatunnel-server": {
+            "mem_mb": 639.0,
+            "cpu_pct": 0.42
+          },
+          "elasticsearch": {
+            "mem_mb": 2217.0,
+            "cpu_pct": 1.68
+          },
+          "postgres": {
+            "mem_mb": 796.3,
+            "cpu_pct": 1.08
+          },
+          "starrocks": {
+            "mem_mb": 2179.1,
+            "cpu_pct": 1.1
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:30:46.084390",
+        "containers": {
+          "legacy": {
+            "mem_mb": 39.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1552.4,
+            "cpu_pct": 3.33
+          },
+          "seatunnel-server": {
+            "mem_mb": 639.1,
+            "cpu_pct": 0.54
+          },
+          "elasticsearch": {
+            "mem_mb": 2218.0,
+            "cpu_pct": 0.53
+          },
+          "postgres": {
+            "mem_mb": 796.5,
+            "cpu_pct": 0.53
+          },
+          "starrocks": {
+            "mem_mb": 2176.0,
+            "cpu_pct": 1.95
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:31:03.173335",
+        "containers": {
+          "legacy": {
+            "mem_mb": 39.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1573.9,
+            "cpu_pct": 5.02
+          },
+          "seatunnel-server": {
+            "mem_mb": 639.6,
+            "cpu_pct": 0.56
+          },
+          "elasticsearch": {
+            "mem_mb": 2218.0,
+            "cpu_pct": 1.92
+          },
+          "postgres": {
+            "mem_mb": 796.9,
+            "cpu_pct": 1.81
+          },
+          "starrocks": {
+            "mem_mb": 2182.1,
+            "cpu_pct": 2.76
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:31:20.248020",
+        "containers": {
+          "legacy": {
+            "mem_mb": 39.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1573.9,
+            "cpu_pct": 3.79
+          },
+          "seatunnel-server": {
+            "mem_mb": 639.8,
+            "cpu_pct": 0.49
+          },
+          "elasticsearch": {
+            "mem_mb": 2218.0,
+            "cpu_pct": 1.35
+          },
+          "postgres": {
+            "mem_mb": 796.9,
+            "cpu_pct": 1.14
+          },
+          "starrocks": {
+            "mem_mb": 2177.0,
+            "cpu_pct": 1.14
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:31:37.315744",
+        "containers": {
+          "legacy": {
+            "mem_mb": 39.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1573.9,
+            "cpu_pct": 3.35
+          },
+          "seatunnel-server": {
+            "mem_mb": 640.1,
+            "cpu_pct": 1.04
+          },
+          "elasticsearch": {
+            "mem_mb": 2218.0,
+            "cpu_pct": 0.53
+          },
+          "postgres": {
+            "mem_mb": 796.6,
+            "cpu_pct": 1.14
+          },
+          "starrocks": {
+            "mem_mb": 2178.0,
+            "cpu_pct": 1.21
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:31:54.389025",
+        "containers": {
+          "legacy": {
+            "mem_mb": 39.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1573.9,
+            "cpu_pct": 5.35
+          },
+          "seatunnel-server": {
+            "mem_mb": 640.1,
+            "cpu_pct": 0.52
+          },
+          "elasticsearch": {
+            "mem_mb": 2218.0,
+            "cpu_pct": 0.32
+          },
+          "postgres": {
+            "mem_mb": 796.7,
+            "cpu_pct": 1.89
+          },
+          "starrocks": {
+            "mem_mb": 2178.0,
+            "cpu_pct": 2.35
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:32:11.462182",
+        "containers": {
+          "legacy": {
+            "mem_mb": 39.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1596.4,
+            "cpu_pct": 3.74
+          },
+          "seatunnel-server": {
+            "mem_mb": 640.2,
+            "cpu_pct": 0.55
+          },
+          "elasticsearch": {
+            "mem_mb": 2218.0,
+            "cpu_pct": 0.28
+          },
+          "postgres": {
+            "mem_mb": 796.3,
+            "cpu_pct": 6.49
+          },
+          "starrocks": {
+            "mem_mb": 2182.1,
+            "cpu_pct": 1.16
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:32:28.532268",
+        "containers": {
+          "legacy": {
+            "mem_mb": 39.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1596.4,
+            "cpu_pct": 3.18
+          },
+          "seatunnel-server": {
+            "mem_mb": 639.9,
+            "cpu_pct": 0.48
+          },
+          "elasticsearch": {
+            "mem_mb": 2218.0,
+            "cpu_pct": 0.27
+          },
+          "postgres": {
+            "mem_mb": 796.7,
+            "cpu_pct": 1.57
+          },
+          "starrocks": {
+            "mem_mb": 2181.1,
+            "cpu_pct": 15.82
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:32:45.607076",
+        "containers": {
+          "legacy": {
+            "mem_mb": 39.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1596.4,
+            "cpu_pct": 3.32
+          },
+          "seatunnel-server": {
+            "mem_mb": 640.0,
+            "cpu_pct": 0.56
+          },
+          "elasticsearch": {
+            "mem_mb": 2218.0,
+            "cpu_pct": 0.28
+          },
+          "postgres": {
+            "mem_mb": 796.7,
+            "cpu_pct": 1.14
+          },
+          "starrocks": {
+            "mem_mb": 2180.1,
+            "cpu_pct": 1.25
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:33:02.683188",
+        "containers": {
+          "legacy": {
+            "mem_mb": 39.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1618.9,
+            "cpu_pct": 6.57
+          },
+          "seatunnel-server": {
+            "mem_mb": 640.5,
+            "cpu_pct": 0.86
+          },
+          "elasticsearch": {
+            "mem_mb": 2218.0,
+            "cpu_pct": 0.27
+          },
+          "postgres": {
+            "mem_mb": 797.3,
+            "cpu_pct": 7.5
+          },
+          "starrocks": {
+            "mem_mb": 2185.2,
+            "cpu_pct": 2.14
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:33:19.755337",
+        "containers": {
+          "legacy": {
+            "mem_mb": 39.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1618.9,
+            "cpu_pct": 3.22
+          },
+          "seatunnel-server": {
+            "mem_mb": 640.4,
+            "cpu_pct": 0.5
+          },
+          "elasticsearch": {
+            "mem_mb": 2218.0,
+            "cpu_pct": 3.15
+          },
+          "postgres": {
+            "mem_mb": 797.0,
+            "cpu_pct": 1.32
+          },
+          "starrocks": {
+            "mem_mb": 2180.1,
+            "cpu_pct": 16.18
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:33:36.829984",
+        "containers": {
+          "legacy": {
+            "mem_mb": 39.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1618.9,
+            "cpu_pct": 3.85
+          },
+          "seatunnel-server": {
+            "mem_mb": 640.9,
+            "cpu_pct": 1.04
+          },
+          "elasticsearch": {
+            "mem_mb": 2217.0,
+            "cpu_pct": 0.28
+          },
+          "postgres": {
+            "mem_mb": 797.0,
+            "cpu_pct": 1.19
+          },
+          "starrocks": {
+            "mem_mb": 2180.1,
+            "cpu_pct": 19.97
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:33:53.902601",
+        "containers": {
+          "legacy": {
+            "mem_mb": 39.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1618.9,
+            "cpu_pct": 18.38
+          },
+          "seatunnel-server": {
+            "mem_mb": 640.9,
+            "cpu_pct": 0.48
+          },
+          "elasticsearch": {
+            "mem_mb": 2217.0,
+            "cpu_pct": 0.31
+          },
+          "postgres": {
+            "mem_mb": 797.2,
+            "cpu_pct": 2.47
+          },
+          "starrocks": {
+            "mem_mb": 2179.1,
+            "cpu_pct": 1.05
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:34:10.976722",
+        "containers": {
+          "legacy": {
+            "mem_mb": 39.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1641.5,
+            "cpu_pct": 3.99
+          },
+          "seatunnel-server": {
+            "mem_mb": 640.6,
+            "cpu_pct": 0.52
+          },
+          "elasticsearch": {
+            "mem_mb": 2218.0,
+            "cpu_pct": 0.26
+          },
+          "postgres": {
+            "mem_mb": 796.8,
+            "cpu_pct": 1.33
+          },
+          "starrocks": {
+            "mem_mb": 2182.1,
+            "cpu_pct": 15.65
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:34:28.050642",
+        "containers": {
+          "legacy": {
+            "mem_mb": 39.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1641.5,
+            "cpu_pct": 3.26
+          },
+          "seatunnel-server": {
+            "mem_mb": 640.8,
+            "cpu_pct": 0.52
+          },
+          "elasticsearch": {
+            "mem_mb": 2218.0,
+            "cpu_pct": 0.31
+          },
+          "postgres": {
+            "mem_mb": 796.7,
+            "cpu_pct": 6.81
+          },
+          "starrocks": {
+            "mem_mb": 2183.2,
+            "cpu_pct": 15.76
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:34:45.122226",
+        "containers": {
+          "legacy": {
+            "mem_mb": 39.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1641.5,
+            "cpu_pct": 3.55
+          },
+          "seatunnel-server": {
+            "mem_mb": 640.8,
+            "cpu_pct": 0.55
+          },
+          "elasticsearch": {
+            "mem_mb": 2218.0,
+            "cpu_pct": 0.55
+          },
+          "postgres": {
+            "mem_mb": 797.1,
+            "cpu_pct": 1.27
+          },
+          "starrocks": {
+            "mem_mb": 2180.1,
+            "cpu_pct": 1.32
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:35:02.191226",
+        "containers": {
+          "legacy": {
+            "mem_mb": 43.3,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1664.0,
+            "cpu_pct": 9.13
+          },
+          "seatunnel-server": {
+            "mem_mb": 641.9,
+            "cpu_pct": 20.47
+          },
+          "elasticsearch": {
+            "mem_mb": 2218.0,
+            "cpu_pct": 0.32
+          },
+          "postgres": {
+            "mem_mb": 796.8,
+            "cpu_pct": 1.9
+          },
+          "starrocks": {
+            "mem_mb": 2180.1,
+            "cpu_pct": 1.12
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 18:35:19.265686",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1664.0,
+            "cpu_pct": 3.35
+          },
+          "seatunnel-server": {
+            "mem_mb": 641.4,
+            "cpu_pct": 0.44
+          },
+          "elasticsearch": {
+            "mem_mb": 2217.0,
+            "cpu_pct": 0.28
+          },
+          "postgres": {
+            "mem_mb": 796.7,
+            "cpu_pct": 6.56
+          },
+          "starrocks": {
+            "mem_mb": 2180.1,
+            "cpu_pct": 1.29
+          }
+        }
+      }
+    ]
+  },
+  "drill": {
+    "crashed_batch": 8,
+    "seatunnel_job_id": "1187821013444132865",
+    "attempts": 1,
+    "documents_read_when_stopped": 0,
+    "documents_written_when_stopped": 0,
+    "modern_cutoff_before_injection": "2026-12-22 18:25:00",
+    "legacy_last_copied_before_injection": "2026-12-22 18:24:59.522566",
+    "injected_at": "2026-12-22 18:25:04.713472",
+    "late_documents": [
+      {
+        "label": "inside_overlap",
+        "order_id": "3a0661b5-dd67-49ac-b27c-a4a6896c9902",
+        "updated_at": "2026-12-22 18:23:30.000000",
+        "status": "filled",
+        "in_overlap": true,
+        "in_starrocks": true,
+        "in_postgres": false
+      },
+      {
+        "label": "outside_overlap",
+        "order_id": "5a60b750-87e8-484b-84b3-804e58093279",
+        "updated_at": "2026-12-22 18:20:00.000000",
+        "status": "filled",
+        "in_overlap": false,
+        "in_starrocks": false,
+        "in_postgres": false
+      }
+    ],
+    "errors": []
+  },
+  "check": {
+    "passed": true,
+    "failures": []
+  }
+}

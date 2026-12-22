@@ -12,6 +12,8 @@ down:          ## Stop the stack (keeps data volumes)
 tracer: up     ## Ticket 01: one Batch end to end, writes out/tracer.json (pause the Batch DAG first)
 	uv run python -m pipeline_demo.tracer
 
+export PYTHONUNBUFFERED = 1
+
 run:           ## A full Run: both pipelines, live Orders, Benchmark; publishes recordings/run.json if it passes
 	uv run python -m pipeline_demo.run --kind run --volume $(VOLUME) --live-seconds $(LIVE) --publish
 

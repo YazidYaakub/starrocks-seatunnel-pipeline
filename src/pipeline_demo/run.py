@@ -236,6 +236,7 @@ def main() -> int:
             drill_result.update(late)
         except Exception as exc:
             drill_errors.append(f"{type(exc).__name__}: {exc}")
+            print(f"  drill FAILED: {drill_errors[-1]}")
 
     drill_thread = threading.Thread(target=run_drill, daemon=True)
     if args.kind == "drill":

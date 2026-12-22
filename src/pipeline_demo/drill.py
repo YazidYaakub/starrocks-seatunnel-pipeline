@@ -21,9 +21,10 @@ OUTSIDE_BY = timedelta(seconds=300)  # behind the Cutoff, beyond the Overlap win
 
 
 def crash_a_batch(attempts: int = 8, timeout_s: int = 600) -> dict:
-    """Stops the SeaTunnel job of the next running Batch once it has started
-    reading. Returns what happened; retries on later Batches if a job finishes
-    before it can be stopped."""
+    """Stops the SeaTunnel job of the next running Batch as soon as SeaTunnel
+    reports it RUNNING (a live Batch's job lasts about 2 s, too short to wait
+    for read counts). Returns what happened; retries on later Batches if a job
+    finishes before it can be stopped."""
     tried: set[int] = set()
     deadline = time.monotonic() + timeout_s
     while len(tried) < attempts and time.monotonic() < deadline:
@@ -40,10 +41,10 @@ def crash_a_batch(attempts: int = 8, timeout_s: int = 600) -> dict:
             metrics = batch.job_metrics(job_id)
             if metrics.get("state") in batch.FINAL_STATES or not metrics.get("state"):
                 break
-            if int(metrics.get("SourceReceivedCount") or 0) > 0:
+            if metrics.get("state") == "RUNNING":
                 batch.stop_job(job_id)
                 break
-            time.sleep(0.05)
+            time.sleep(0.02)
         else:
             batch.stop_job(job_id)
         while True:  # wait for the Batch to record its outcome

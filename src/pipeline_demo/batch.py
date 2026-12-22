@@ -22,7 +22,8 @@ OVERLAP = timedelta(seconds=int(os.environ.get("OVERLAP_SECONDS", "120")))
 EPOCH = datetime(1970, 1, 1)
 FINAL_STATES = {"FINISHED", "FAILED", "CANCELED", "CANCELLED", "UNKNOWABLE"}
 
-SEATUNNEL_URL = os.environ.get("SEATUNNEL_URL", "http://starrocks:8090")
+# Airflow sets SEATUNNEL_URL to http://starrocks:8090; on the host the port is published locally.
+SEATUNNEL_URL = os.environ.get("SEATUNNEL_URL", "http://127.0.0.1:8090")
 ES_URL_FOR_SEATUNNEL = os.environ.get("ES_URL_FOR_SEATUNNEL", "http://elasticsearch:9200")
 # The SeaTunnel server shares StarRocks' network namespace (see compose.yaml).
 STARROCKS_FROM_SEATUNNEL = "127.0.0.1"
