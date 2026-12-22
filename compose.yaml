@@ -1,0 +1,55 @@
+name: pipeline-demo
+
+services:
+  elasticsearch:
+    image: elasticsearch:8.19.26
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    mem_limit: 1536m
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+
+  starrocks:
+    image: starrocks/allin1-ubuntu:4.2.1
+    ports:
+      - "9030:9030"   # MySQL protocol (queries, DDL)
+      - "8030:8030"   # FE HTTP (Stream Load entry point)
+      - "8040:8040"   # BE HTTP (Stream Load redirect target)
+    mem_limit: 4g
+    volumes:
+      - starrocks-data:/data/deploy/starrocks
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h127.0.0.1 -P9030 -uroot -e 'SHOW BACKENDS' | grep -q true || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 60
+
+  # One-shot runner for a SeaTunnel Batch (Zeta engine, local mode).
+  # Ticket 03 replaces this with a long-running server that Airflow submits to.
+  seatunnel:
+    build: ./seatunnel
+    image: pipeline-demo/seatunnel:3.1.0
+    profiles: ["batch"]
+    environment:
+      JAVA_OPTS: -Xms256m -Xmx1g
+    mem_limit: 1536m
+    volumes:
+      - ./seatunnel/jobs:/jobs:ro
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      starrocks:
+        condition: service_healthy
+
+volumes:
+  es-data:
+  starrocks-data:

@@ -1,0 +1,77 @@
+"""Connections to the stores the demo reads counts from."""
+
+from __future__ import annotations
+
+import os
+import time
+from contextlib import contextmanager
+from pathlib import Path
+
+import httpx
+import pymysql
+
+ES_URL = os.environ.get("ES_URL", "http://localhost:9200")
+STARROCKS_HOST = os.environ.get("STARROCKS_HOST", "127.0.0.1")
+STARROCKS_PORT = int(os.environ.get("STARROCKS_PORT", "9030"))
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def elasticsearch() -> httpx.Client:
+    return httpx.Client(base_url=ES_URL, timeout=60)
+
+
+@contextmanager
+def starrocks(database: str | None = None):
+    conn = pymysql.connect(
+        host=STARROCKS_HOST, port=STARROCKS_PORT, user="root", password="",
+        database=database, autocommit=True,
+    )
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
+def wait_until_ready(timeout_s: int = 300) -> None:
+    deadline = time.monotonic() + timeout_s
+    last_error: Exception | None = None
+    while time.monotonic() < deadline:
+        try:
+            with elasticsearch() as es:
+                es.get("/_cluster/health", params={"wait_for_status": "yellow", "timeout": "5s"}).raise_for_status()
+            with starrocks() as conn, conn.cursor() as cur:
+                cur.execute("SHOW BACKENDS")
+                if any("true" in map(str, row) for row in cur.fetchall()):
+                    return
+        except Exception as exc:  # services still starting
+            last_error = exc
+        time.sleep(3)
+    raise TimeoutError(f"Elasticsearch or StarRocks not ready after {timeout_s}s: {last_error}")
+
+
+def apply_starrocks_schema() -> None:
+    sql = (REPO_ROOT / "starrocks" / "schema.sql").read_text()
+    statements = [s.strip() for s in sql.split(";") if s.strip() and not s.strip().startswith("--")]
+    with starrocks() as conn, conn.cursor() as cur:
+        for statement in statements:
+            cur.execute(statement)
+
+
+def truncate_starrocks_orders() -> None:
+    with starrocks("platform") as conn, conn.cursor() as cur:
+        cur.execute("TRUNCATE TABLE orders")
+
+
+def es_count(index: str) -> int:
+    with elasticsearch() as es:
+        es.post(f"/{index}/_refresh").raise_for_status()
+        return es.get(f"/{index}/_count").json()["count"]
+
+
+def starrocks_counts(table: str, key: str) -> tuple[int, int]:
+    """Returns (rows, duplicate rows by key)."""
+    with starrocks("platform") as conn, conn.cursor() as cur:
+        cur.execute(f"SELECT COUNT(*), COUNT(*) - COUNT(DISTINCT {key}) FROM {table}")
+        rows, duplicates = cur.fetchone()
+        return int(rows), int(duplicates)

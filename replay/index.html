@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline Replay</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+  h1 { font-size: 1.4rem; margin-bottom: 0.25rem; }
+  .note { color: #555; margin-top: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+  th, td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid #ddd; }
+  th { font-weight: 600; }
+  .pass { color: #1f6f3f; font-weight: 600; }
+  .fail { color: #a11; font-weight: 600; }
+  pre { background: #f4f4f4; padding: 0.75rem; overflow-x: auto; font-size: 0.8rem; }
+  #error { color: #a11; }
+</style>
+</head>
+<body>
+<h1>Pipeline Replay</h1>
+<p class="note">Recorded from a real Run of the demo stack with synthetic data. Ticket 01: plain text only.</p>
+<p id="error" role="alert"></p>
+<main id="replay" aria-live="polite"></main>
+
+<script>
+const SCHEMA_VERSION = 1;
+const params = new URLSearchParams(location.search);
+const source = params.get("recording") || "../out/tracer.json";
+
+const el = (tag, attrs = {}, ...children) => {
+  const node = document.createElement(tag);
+  Object.assign(node, attrs);
+  node.append(...children);
+  return node;
+};
+
+function table(headers, rows) {
+  return el("table", {},
+    el("thead", {}, el("tr", {}, ...headers.map(h => el("th", { scope: "col" }, h)))),
+    el("tbody", {}, ...rows.map(r => el("tr", {}, ...r.map(c => el("td", {}, String(c ?? "—")))))));
+}
+
+function render(rec) {
+  if (rec.schema_version !== SCHEMA_VERSION) {
+    throw new Error(`This Replay reads schema version ${SCHEMA_VERSION}; the Recording is version ${rec.schema_version}.`);
+  }
+  const root = document.getElementById("replay");
+  const verdict = rec.check?.passed
+    ? el("span", { className: "pass" }, "Checker passed")
+    : el("span", { className: "fail" }, "Checker failed: " + (rec.check?.failures || []).join("; "));
+
+  root.append(
+    el("p", {}, `Kind: ${rec.kind} · recorded ${rec.started_at} · SeaTunnel ${rec.versions.seatunnel}, StarRocks ${rec.versions.starrocks}, Elasticsearch ${rec.versions.elasticsearch}`),
+    el("p", {}, verdict),
+    el("h2", {}, "Batches"),
+    table(["#", "Started", "Read", "Written", "Seconds", "Outcome"],
+      rec.batches.map(b => [b.number, b.started_at, b.documents_read, b.documents_written, b.duration_s, b.outcome])),
+    el("h2", {}, "Final counts"),
+    table(["Index", ...Object.keys(Object.values(rec.counts)[0])],
+      Object.entries(rec.counts).map(([index, c]) => [index, ...Object.values(c)])),
+    el("h2", {}, "Batch 1 log excerpt"),
+    el("pre", {}, (rec.batches[0]?.log_excerpt || []).join("\n")),
+  );
+}
+
+fetch(source)
+  .then(r => { if (!r.ok) throw new Error(`Could not load ${source} (${r.status}).`); return r.json(); })
+  .then(render)
+  .catch(err => { document.getElementById("error").textContent = err.message; });
+</script>
+</body>
+</html>
