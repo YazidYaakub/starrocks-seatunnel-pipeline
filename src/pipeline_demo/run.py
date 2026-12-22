@@ -147,6 +147,36 @@ class Sampler:
 
 # --- the Run -----------------------------------------------------------------
 
+def job_log(job_id: str | None, limit: int = 40) -> list[str]:
+    """The SeaTunnel server's log lines for one job: its per-job log file
+    through the REST API, else the server's console output filtered by job id."""
+    if not job_id:
+        return []
+    lines: list[str] = []
+    try:
+        import httpx
+        with httpx.Client(base_url=batch.SEATUNNEL_URL, timeout=10) as st:
+            files = st.get("/logs", params={"format": "json"}).json()
+            link = next((f["logLink"] for f in files if job_id in f.get("logName", "")), None)
+            if link:
+                lines = st.get("/logs/" + link.rsplit("/", 1)[-1]).text.splitlines()
+    except Exception:
+        lines = []
+    if not lines:
+        try:
+            lines = [l for l in compose("logs", "--no-log-prefix", "seatunnel-server").splitlines() if job_id in l]
+        except Exception:
+            lines = []
+    keep = [l for l in lines if any(k in l for k in ("Total", "Read Count", "Write Count", "FINISHED", "FAILED",
+                                                       "CANCEL", "RUNNING", "Elasticsearch", "StarRocks", "Stream"))]
+    return (keep or lines)[-limit:]
+
+
+def table_definitions() -> str:
+    text = (stores.REPO_ROOT / "starrocks" / "schema.sql").read_text()
+    return text.split("-- One row per Batch")[0].strip()
+
+
 def history_present(volume) -> bool:
     expected = {"orders": volume.orders, "deposits": volume.deposits,
                 "fund_prices": volume.funds * volume.history_days}
@@ -284,6 +314,9 @@ def main() -> int:
             "started_at": iso(b["started_at"]), "duration_s": duration, "outcome": b["outcome"],
             "documents_read": b["documents_read"], "documents_written": b["documents_written"],
             "seatunnel_job_id": b["seatunnel_job_id"], "note": b["note"],
+            # the same function built the job Airflow submitted for this window
+            "job_config": batch.job_config(b["window_start"], b["cutoff"], b["batch_number"]),
+            "log_excerpt": job_log(b["seatunnel_job_id"]),
         })
 
     peaks = {}
@@ -305,7 +338,8 @@ def main() -> int:
         "volume": volume.as_dict(),
         "overlap_s": int(batch.OVERLAP.total_seconds()),
         "timings": timings,
-        "live": live,
+        "live": {**live, "started_at": iso(live_start), "ended_at": iso(live_end)},
+        "table_definitions": table_definitions(),
         "batches": batches,
         "freshness": freshness_samples,
         "counts": counts,

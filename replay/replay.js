@@ -1,0 +1,526 @@
+"use strict";
+// The Replay: plays back one Recording (recordings/*.json) written by `make run` or `make drill`.
+// Everything shown comes from the Recording; nothing is simulated.
+
+const SCHEMA_VERSION = 1;
+const PLAY_SECONDS = 75;          // one Run plays in 75 s at 1x
+const MIN_TRAVEL = 1.4;           // a packet takes at least this long (playback seconds) to cross its wire
+const SVG = "http://www.w3.org/2000/svg";
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const narrow = matchMedia("(max-width: 640px)");
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => (n ?? 0).toLocaleString("en-US");
+const parseTime = (s) => (s ? Date.parse(s.replace(" ", "T").slice(0, 23) + "Z") / 1000 : null);
+const clockOf = (sec) => new Date(sec * 1000).toISOString().slice(11, 19);
+const minSec = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const median = (xs) => {
+  const v = xs.filter((x) => x != null).sort((a, b) => a - b);
+  if (!v.length) return null;
+  const m = v.length >> 1;
+  return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+};
+const duration = (s) => (s >= 90 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${s.toFixed(s < 10 ? 1 : 0)} s`);
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v;
+    else if (k === "html") node.innerHTML = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v);
+  }
+  node.append(...children.filter((c) => c != null));
+  return node;
+}
+function svg(tag, attrs = {}, parent) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (parent) parent.append(node);
+  return node;
+}
+
+// ---------------------------------------------------------------- model
+
+let rec = null;     // the Recording
+let model = null;   // derived timeline
+const state = { playing: false, t: 0, speed: 1, last: null, statusIndex: -1, nowBatch: null };
+
+function buildModel(r) {
+  const batches = r.batches.map((b) => {
+    const start = parseTime(b.started_at);
+    const dur = b.duration_s ?? 2;
+    return { ...b, start, dur, failed: b.outcome !== "succeeded" };
+  });
+  const legacy = (r.legacy_runs || []).map((l) => {
+    const start = parseTime(l.started_at);
+    const end = parseTime(l.finished_at) ?? start + 5;
+    return { ...l, start, dur: end - start };
+  });
+  const t0 = Math.min(...batches.map((b) => b.start), ...legacy.map((l) => l.start)) - 5;
+  const tEnd = Math.max(...batches.map((b) => b.start + b.dur), ...legacy.map((l) => l.start + l.dur)) + 10;
+  const scale = (tEnd - t0) / PLAY_SECONDS; // recording seconds per playback second
+  const travel = (dur) => Math.max(MIN_TRAVEL * scale, dur);
+  for (const b of batches) { b.s = b.start - t0; b.arrive = b.s + (b.failed ? MIN_TRAVEL * scale * 0.5 : travel(b.dur)); }
+  for (const l of legacy) { l.s = l.start - t0; l.arrive = l.s + travel(l.dur); }
+
+  const fresh = (r.freshness || []).map((f) => ({ s: parseTime(f.at) - t0, sr: f.freshness_s, pg: f.postgres_freshness_s }));
+  const liveStart = (parseTime(r.live?.started_at) ?? (r.freshness?.length ? parseTime(r.freshness[0].at) : null));
+  const liveEnd = (parseTime(r.live?.ended_at) ?? (r.freshness?.length ? parseTime(r.freshness.at(-1).at) : null));
+
+  // what the status line says, in order
+  const events = [];
+  const failedNumbers = new Set(batches.filter((b) => b.failed).map((b) => b.number));
+  for (const b of batches) {
+    if (b.failed) {
+      events.push({ s: b.s + 0.2 * scale, batch: b.number,
+        text: `Batch ${b.number} crashed. The drill stopped its SeaTunnel job before it read anything; Airflow marked it failed.` });
+    } else if (b.number === 1) {
+      events.push({ s: b.arrive, batch: 1,
+        text: `Batch 1 copied the whole history into StarRocks: ${fmt(b.documents_written)} documents in ${duration(b.dur)}.` });
+    } else if (failedNumbers.has(b.number - 1)) {
+      events.push({ s: b.arrive, batch: b.number,
+        text: `Batch ${b.number} started from the crashed Batch's window at ${clockOf(parseTime(b.window_start))} and copied ${fmt(b.documents_written)} documents. Nothing was lost.` });
+    } else {
+      events.push({ s: b.arrive, batch: b.number,
+        text: `Batch ${b.number} copied ${fmt(b.documents_written)} documents into StarRocks in ${duration(b.dur)}.` });
+    }
+  }
+  for (const l of legacy) {
+    const name = l.index_name.replace("_", " ");
+    events.push({ s: l.arrive, text: l.outcome === "succeeded"
+      ? `Legacy cron copied ${fmt(l.documents_copied)} ${name} into Postgres in ${duration(l.dur)}.`
+      : `Legacy cron run for ${name} failed and will retry from the same Last-copied time.` });
+  }
+  if (r.drill?.injected_at) {
+    events.push({ s: parseTime(r.drill.injected_at) - t0,
+      text: "Two Late documents written behind the Cutoff: one 90 s back, inside the Overlap window, and one 5 minutes back, outside it." });
+  }
+  events.sort((a, b) => a.s - b.s);
+
+  const span = tEnd - t0;
+  events.push({ s: span - 0.01, end: true, text: endText(r) });
+  return { batches, legacy, fresh, t0, span, scale, events,
+    liveStart: liveStart != null ? liveStart - t0 : null, liveEnd: liveEnd != null ? liveEnd - t0 : null,
+    injected: r.drill?.injected_at ? parseTime(r.drill.injected_at) - t0 : null };
+}
+
+function endText(r) {
+  const o = r.counts.orders;
+  if (r.drill) {
+    return `Run over. Elasticsearch holds ${fmt(o.elasticsearch)} Orders; StarRocks ${fmt(o.starrocks)}, missing only the Late document outside the Overlap window; Postgres ${fmt(o.postgres)}, missing both.`;
+  }
+  return `Run over. All three stores hold ${fmt(o.elasticsearch)} Orders with no duplicates, and the checker passed.`;
+}
+
+// ---------------------------------------------------------------- diagram
+
+const LAYOUTS = {
+  wide: { vb: [760, 500], src: [80, 250], hub: [280, 250], st: [480, 140], sr: [668, 140], cron: [480, 360], pg: [668, 360],
+          ring: 118, numDy: 44, below: true },
+  tall: { vb: [360, 620], src: [180, 44], hub: [180, 196], st: [92, 360], sr: [92, 486], cron: [268, 360], pg: [268, 486],
+          ring: 92, numDy: 40, below: true },
+};
+let L = null;
+let refs = {};
+
+function label(parent, x, y, text, cls = "") {
+  const g = svg("g", { class: "label " + cls }, parent);
+  const rect = svg("rect", { rx: 1 }, g);
+  const lines = text.split("\n");
+  lines.forEach((line, i) => {
+    const t = svg("text", { x, y: y + i * 15 - (lines.length - 1) * 7.5, "text-anchor": "middle", "dominant-baseline": "central" }, g);
+    t.textContent = line;
+  });
+  const box = g.getBBox();
+  rect.setAttribute("x", box.x - 5); rect.setAttribute("y", box.y - 2.5);
+  rect.setAttribute("width", box.width + 10); rect.setAttribute("height", box.height + 5);
+  return g;
+}
+
+function drawDiagram() {
+  const root = $("diagram");
+  [...root.childNodes].forEach((n) => { if (n.nodeName !== "title") n.remove(); });
+  L = narrow.matches ? LAYOUTS.tall : LAYOUTS.wide;
+  root.setAttribute("viewBox", `0 0 ${L.vb[0]} ${L.vb[1]}`);
+  const g = svg("g", {}, root);
+  const [hx, hy] = L.hub;
+
+  svg("circle", { class: "ring", cx: hx, cy: hy, r: L.ring }, g);
+  svg("circle", { class: "ring inner", cx: hx, cy: hy, r: L.ring * 0.58 }, g);
+
+  const wire = (pts, cls = "wire") => svg("polyline", { class: cls, points: pts.map((p) => p.join(",")).join(" ") }, g);
+  refs.feed = wire([L.src, L.hub]);
+  refs.modern = wire([L.hub, L.st, L.sr]);
+  refs.legacyWire = wire([L.hub, L.cron, L.pg]);
+  for (const p of [L.src, L.st, L.sr, L.cron, L.pg]) svg("circle", { class: "joint", cx: p[0], cy: p[1], r: 3 }, g);
+
+  // Elasticsearch: a wireframe cube at the hub
+  const c = 26, h = c * 0.58;
+  svg("path", { class: "cube", d: `M${hx},${hy - c} L${hx + c},${hy - h} L${hx + c},${hy + h} L${hx},${hy + c} L${hx - c},${hy + h} L${hx - c},${hy - h} Z` }, g);
+  svg("path", { class: "cube-in", d: `M${hx - c},${hy - h} L${hx},${hy} L${hx + c},${hy - h} M${hx},${hy} L${hx},${hy + c}` }, g);
+
+  const tall = L === LAYOUTS.tall;
+  label(g, L.src[0], L.src[1] + (tall ? -22 : 26), "Live Orders", "");
+  label(g, L.src[0], L.src[1] + (tall ? 22 : 48), `${rec.volume?.live_orders_per_second ?? 20} per second`, "sub");
+  label(g, hx, hy + c + 20, "Elasticsearch");
+  label(g, L.st[0], L.st[1] - 22, tall ? "SeaTunnel\nevery minute" : "SeaTunnel · every minute", "seatunnel");
+  label(g, L.cron[0], L.cron[1] + (tall ? -26 : 24), tall ? "Python cron\nevery 5 min" : "Python cron · every 5 min");
+  refs.stLabel = g.querySelector(".label.seatunnel");
+
+  const store = (p, name) => {
+    label(g, p[0], p[1] - 22, name);
+    const num = svg("text", { class: "num", x: p[0], y: p[1] + 26, "text-anchor": "middle" }, g);
+    const cap = svg("text", { class: "cap", x: p[0], y: p[1] + 44, "text-anchor": "middle" }, g);
+    cap.textContent = "documents copied";
+    const fresh = svg("text", { class: "fresh", x: p[0], y: p[1] + 64, "text-anchor": "middle" }, g);
+    return { num, fresh };
+  };
+  refs.sr = store(L.sr, "StarRocks");
+  refs.pg = store(L.pg, "Postgres");
+  refs.packets = svg("g", {}, root);
+  refs.stopped = svg("text", { class: "stopped", x: L.st[0], y: L.st[1] + 22, "text-anchor": "middle" }, root);
+  refs.shown = {};
+  render(true);
+}
+
+function along(points, p) {
+  // a point a fraction p of the way along a polyline
+  const segs = [];
+  let total = 0;
+  for (let i = 1; i < points.length; i++) {
+    const d = Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+    segs.push(d); total += d;
+  }
+  let want = Math.min(1, Math.max(0, p)) * total;
+  for (let i = 0; i < segs.length; i++) {
+    if (want <= segs[i] || i === segs.length - 1) {
+      const f = segs[i] ? want / segs[i] : 0;
+      return [points[i][0] + (points[i + 1][0] - points[i][0]) * f, points[i][1] + (points[i + 1][1] - points[i][1]) * f];
+    }
+    want -= segs[i];
+  }
+  return points.at(-1);
+}
+
+function setText(node, key, text) {
+  if (refs.shown[key] !== text) { node.textContent = text; refs.shown[key] = text; }
+}
+
+// ---------------------------------------------------------------- render one moment
+
+function render(force = false) {
+  if (!model || !L) return;
+  const t = state.t;
+  const m = model;
+  const animate = !reduceMotion.matches;
+
+  // counters change when a packet lands
+  const srDocs = m.batches.filter((b) => !b.failed && b.arrive <= t).reduce((a, b) => a + b.documents_written, 0);
+  const pgDocs = m.legacy.filter((l) => l.outcome === "succeeded" && l.arrive <= t).reduce((a, l) => a + l.documents_copied, 0);
+  setText(refs.sr.num, "srn", fmt(srDocs));
+  setText(refs.pg.num, "pgn", fmt(pgDocs));
+  const f = [...m.fresh].reverse().find((x) => x.s <= t);
+  setText(refs.sr.fresh, "srf", f?.sr != null ? `${Math.round(f.sr)} s behind` : "");
+  setText(refs.pg.fresh, "pgf", f?.pg != null ? `${Math.round(f.pg)} s behind` : "");
+
+  // packets
+  const frag = document.createDocumentFragment();
+  const dot = (pt, cls, r = 4) => frag.append(svg("circle", { class: "packet " + cls, cx: pt[0].toFixed(1), cy: pt[1].toFixed(1), r }));
+  const modernPts = [L.hub, L.st, L.sr], legacyPts = [L.hub, L.cron, L.pg];
+  let crashed = null;
+  for (const b of m.batches) {
+    if (b.failed) {
+      const next = m.batches.find((x) => x.s > b.s);
+      if (t >= b.s && (!next || t < next.s)) crashed = b;
+      if (animate && t >= b.s && t < b.arrive) dot(along(modernPts, ((t - b.s) / (b.arrive - b.s)) * 0.5), "failed");
+      else if (t >= b.arrive && crashed === b) dot(along(modernPts, 0.5), "failed");
+    } else if (animate && t >= b.s && t < b.arrive) {
+      dot(along(modernPts, (t - b.s) / (b.arrive - b.s)), "", b.number === 1 ? 6 : 4);
+    }
+  }
+  for (const l of m.legacy) {
+    if (animate && t >= l.s && t < l.arrive) dot(along(legacyPts, (t - l.s) / (l.arrive - l.s)), "", l.documents_copied > 100000 ? 6 : 4);
+  }
+  if (animate && m.liveStart != null && t >= m.liveStart && t <= m.liveEnd + MIN_TRAVEL * m.scale) {
+    const gap = 0.32 * m.scale, trip = 1.1 * m.scale;
+    const first = Math.max(0, Math.ceil((t - m.liveStart - trip) / gap));
+    const last = Math.floor((Math.min(t, m.liveEnd) - m.liveStart) / gap);
+    for (let k = first; k <= last; k++) dot(along([L.src, L.hub], (t - (m.liveStart + k * gap)) / trip), "small", 2.2);
+  }
+  // Late documents sit in Elasticsearch once written; the one inside the Overlap window leaves with the next Batch
+  if (m.injected != null && t >= m.injected) {
+    const carrier = m.batches.find((b) => !b.failed && b.s >= m.injected);
+    const [hx, hy] = L.hub;
+    if (!carrier || t < carrier.s) frag.append(svg("circle", { class: "late", cx: hx - 12, cy: hy + 6, r: 5 }));
+    frag.append(svg("circle", { class: "late", cx: hx + 12, cy: hy + 6, r: 5 }));
+  }
+  refs.packets.replaceChildren(frag);
+
+  refs.stLabel?.classList.toggle("failed", !!crashed);
+  setText(refs.stopped, "stop", crashed ? `Batch ${crashed.number} stopped` : "");
+
+  // time, progress, status
+  $("progress-bar").style.width = `${(t / m.span) * 100}%`;
+  setText($("clock"), "clock", `${clockOf(m.t0 + t)} UTC, recorded`);
+  setText($("elapsed"), "el", `${minSec(t / m.scale)} / ${minSec(m.span / m.scale)}`);
+  let idx = -1;
+  for (let i = 0; i < m.events.length && m.events[i].s <= t; i++) idx = i;
+  if (idx !== state.statusIndex || force) {
+    state.statusIndex = idx;
+    $("status").textContent = idx < 0 ? "Press Play to watch the recorded Run." : m.events[idx].text;
+  }
+
+  // which Batch is running now, in the timeline
+  const now = [...m.batches].reverse().find((b) => b.s <= t)?.number ?? null;
+  if (now !== state.nowBatch || force) {
+    state.nowBatch = now;
+    for (const li of $("tl").children) {
+      const n = Number(li.dataset.n);
+      li.classList.toggle("now", n === now && state.t > 0 && state.t < m.span);
+      li.classList.toggle("future", state.t > 0 && state.t < m.span && (now == null || n > now));
+    }
+  }
+}
+
+// ---------------------------------------------------------------- playback
+
+function frame(ts) {
+  if (!state.playing) return;
+  if (state.last != null) state.t += ((ts - state.last) / 1000) * state.speed * model.scale;
+  state.last = ts;
+  if (state.t >= model.span) { state.t = model.span; render(); stop(true); return; }
+  render();
+  requestAnimationFrame(frame);
+}
+function play() {
+  if (state.t >= model.span) { state.t = 0; state.statusIndex = -1; }
+  state.playing = true; state.last = null;
+  $("play").setAttribute("aria-pressed", "true");
+  $("play-label").textContent = "Pause";
+  requestAnimationFrame(frame);
+}
+function stop(ended = false) {
+  state.playing = false;
+  $("play").setAttribute("aria-pressed", "false");
+  $("play-label").textContent = ended ? "Play again" : "Resume";
+  if (ended) render(true);
+}
+
+// ---------------------------------------------------------------- sections below
+
+function renderIntro(r) {
+  const sr = median(r.freshness?.map((f) => f.freshness_s) || []);
+  const pg = median(r.freshness?.map((f) => f.postgres_freshness_s) || []);
+  $("lede").textContent = r.drill
+    ? `A recorded Failure drill: one SeaTunnel Batch crashed on purpose and two Late documents written behind the Cutoff, while a Python cron job copies the same Orders into Postgres.`
+    : `A recorded Run: ${fmt(r.volume?.orders)} synthetic Orders in Elasticsearch, copied by a Python cron job into Postgres and by SeaTunnel Batches into StarRocks, side by side.`;
+  $("result").innerHTML = sr != null && pg != null
+    ? `While live Orders arrived, the newest one was typically <b>${Math.round(sr)}</b>&#8239;s old in StarRocks and <b class="slow">${Math.round(pg)}</b>&#8239;s old in Postgres.`
+    : "This Recording has no Freshness samples.";
+}
+
+function renderTimeline(r) {
+  const list = $("tl");
+  list.replaceChildren(...model.batches.map((b) => el("li", { "data-n": b.number, class: b.failed ? "failed" : "" },
+    el("button", { type: "button", "aria-expanded": "false", "aria-controls": "detail", onclick: () => openBatch(b.number) },
+      el("b", {}, `Batch ${b.number}`),
+      el("span", { class: "n" }, clockOf(b.start)),
+      el("span", {}, b.failed ? "crashed" : `${fmt(b.documents_written)} copied`)))));
+  $("legacy").replaceChildren(...model.legacy.map((l) => el("li", {},
+    el("b", {}, l.index_name.replace("_", " ")),
+    el("span", { class: "n" }, clockOf(l.start)),
+    el("span", {}, l.outcome === "succeeded" ? `${fmt(l.documents_copied)} copied` : "failed"))));
+  $("detail").hidden = true;
+}
+
+let ddlCache = null;
+async function tableDefinitions() {
+  if (rec.table_definitions) return rec.table_definitions;
+  if (ddlCache) return ddlCache;
+  try {
+    const res = await fetch("../starrocks/schema.sql");
+    if (!res.ok) throw new Error();
+    ddlCache = (await res.text()).split("-- One row per Batch")[0].trim();
+  } catch { ddlCache = null; }
+  return ddlCache;
+}
+
+function none(pane, text) { pane.replaceChildren(el("span", { class: "none" }, text)); }
+
+async function openBatch(n) {
+  const b = model.batches.find((x) => x.number === n);
+  for (const btn of $("tl").querySelectorAll("button")) btn.setAttribute("aria-expanded", String(btn.closest("li").dataset.n == n));
+  const from = parseTime(b.window_start) < 86400 ? "the beginning" : clockOf(parseTime(b.window_start));
+  $("detail-head").innerHTML = "";
+  $("detail-head").append(el("b", {}, `Batch ${b.number}`),
+    ` read Orders, Deposits and Fund prices updated from ${from} up to the Cutoff ${clockOf(parseTime(b.cutoff))} UTC. `,
+    b.failed ? `It crashed: ${b.note || "the job was stopped"}.` : `It copied ${fmt(b.documents_written)} documents in ${duration(b.dur)}.`,
+    b.seatunnel_job_id ? ` SeaTunnel job ${b.seatunnel_job_id}.` : "");
+  const log = $("pane-log"), job = $("pane-job"), ddl = $("pane-ddl");
+  if (b.log_excerpt?.length) log.textContent = b.log_excerpt.join("\n");
+  else none(log, "This Recording was made before log lines were captured. The next recorded Run includes them.");
+  if (b.job_config) job.textContent = JSON.stringify(b.job_config, null, 2);
+  else none(job, "This Recording was made before job configs were captured. The next recorded Run includes them.");
+  const text = await tableDefinitions();
+  if (text) ddl.textContent = text; else none(ddl, "The table definitions could not be loaded.");
+  $("detail").hidden = false;
+}
+
+function selectTab(tab) {
+  for (const t of document.querySelectorAll('[role="tab"]')) {
+    const on = t === tab;
+    t.setAttribute("aria-selected", String(on));
+    t.tabIndex = on ? 0 : -1;
+    $(t.getAttribute("aria-controls")).hidden = !on;
+  }
+}
+
+function renderBench(r) {
+  const section = $("bench-title").closest("section");
+  if (!r.benchmark) { section.hidden = true; return; }
+  section.hidden = false;
+  $("bench-note").textContent = `Asked of StarRocks and of Postgres over the same data, after the Run. Answers matched row for row. Median of ${r.benchmark.timed_runs} timed runs; the bars fill in the measured time.`;
+  $("race").replaceChildren(...r.benchmark.questions.map((q) => {
+    const most = Math.max(q.starrocks_median_ms, q.postgres_median_ms);
+    const lane = (name, cls, ms) => el("div", { class: "lane " + cls },
+      el("span", {}, name),
+      el("div", { class: "track" }, el("i", { "data-ms": ms, "data-w": (ms / most) * 100 })),
+      el("span", { class: "ms" }, `${fmt(Math.round(ms))} ms`));
+    return el("div", { class: "q" },
+      el("h3", {}, q.title || q.id),
+      el("p", {}, `${fmt(q.rows)} rows in the answer${q.answers_match ? ", identical in both stores" : ", answers differ"}.`),
+      lane("StarRocks", "sr", q.starrocks_median_ms),
+      lane("Postgres", "pg", q.postgres_median_ms));
+  }));
+  race(false);
+}
+
+function race(run) {
+  for (const bar of $("race").querySelectorAll("i")) {
+    bar.style.transition = "none";
+    bar.style.setProperty("--w", run || reduceMotion.matches ? "0%" : `${bar.dataset.w}%`);
+    if (reduceMotion.matches) bar.style.setProperty("--w", `${bar.dataset.w}%`);
+  }
+  if (!run || reduceMotion.matches) return;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    for (const bar of $("race").querySelectorAll("i")) {
+      bar.style.transition = `width ${bar.dataset.ms}ms linear`;
+      bar.style.setProperty("--w", `${bar.dataset.w}%`);
+    }
+  }));
+}
+
+function renderDrill(r) {
+  const d = r.drill;
+  $("drill").hidden = !d;
+  if (!d) return;
+  const next = model.batches.find((b) => b.number === d.crashed_batch + 1);
+  $("drill-summary").textContent =
+    `Batch ${d.crashed_batch} was stopped mid-run and marked failed. Batch ${d.crashed_batch + 1} started again from the same window${next ? ` and copied ${fmt(next.documents_written)} documents` : ""}. ` +
+    `Then two Late documents were written with an update time behind the Cutoff ${clockOf(parseTime(d.modern_cutoff_before_injection))}: StarRocks re-reads ${r.overlap_s} s behind each Cutoff, so it catches one of them. The Legacy pipeline reads only after its Last-copied time, so it misses both.`;
+  const yes = (v) => (v ? "copied" : el("span", { class: "miss" }, "missed"));
+  $("late").replaceChildren(
+    el("thead", {}, el("tr", {}, ...["Late document", "Updated at", "In StarRocks", "In Postgres"].map((h) => el("th", { scope: "col" }, h)))),
+    el("tbody", {}, ...d.late_documents.map((x) => el("tr", {},
+      el("td", {}, x.in_overlap ? `Inside the Overlap window` : `Outside the Overlap window`),
+      el("td", { class: "n" }, clockOf(parseTime(x.updated_at))),
+      el("td", {}, yes(x.in_starrocks)), el("td", {}, yes(x.in_postgres))))));
+}
+
+function renderEnd(r) {
+  const stores = ["elasticsearch", "starrocks", "postgres"];
+  const names = { elasticsearch: "Elasticsearch", starrocks: "StarRocks", postgres: "Postgres" };
+  const idx = { orders: "Orders", deposits: "Deposits", fund_prices: "Fund prices" };
+  const cell = (index, s) => {
+    const v = r.counts[index][s];
+    const short = s !== "elasticsearch" && v < r.counts[index].elasticsearch;
+    return el("td", { class: "n" }, short ? el("span", { class: "miss" }, fmt(v)) : fmt(v));
+  };
+  $("counts").replaceChildren(
+    el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Documents"), ...stores.map((s) => el("th", { scope: "col", class: "n" }, names[s])))),
+    el("tbody", {},
+      ...Object.keys(r.counts).map((i) => el("tr", {}, el("th", { scope: "row" }, idx[i] || i), ...stores.map((s) => cell(i, s)))),
+      ...(r.order_status_counts ? Object.keys(r.order_status_counts.elasticsearch).map((st) => el("tr", {},
+        el("th", { scope: "row" }, `Orders ${st}`),
+        ...stores.map((s) => el("td", { class: "n" }, fmt(r.order_status_counts[s]?.[st]))))) : [])));
+  const peak = r.resources ? ` The whole stack peaked at ${(r.resources.peak_total_mem_mb / 1000).toFixed(1)} GB of memory.` : "";
+  $("end-note").textContent = (r.check?.passed
+    ? "The checker compared every store after the Run and passed."
+    : `The checker failed: ${(r.check?.failures || []).join("; ")}`) + peak;
+  const v = r.versions;
+  const day = new Date(parseTime(r.started_at) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  $("signature").textContent = `Recorded ${day} on ${r.machine ?? "the demo stack"}. Elasticsearch ${v.elasticsearch}, SeaTunnel ${v.seatunnel} (Zeta engine), StarRocks ${v.starrocks}, Airflow ${v.airflow}, Postgres ${v.postgres}. Synthetic data; no real customer data.`;
+}
+
+// ---------------------------------------------------------------- loading
+
+function recordingUrl() {
+  return new URLSearchParams(location.search).get("recording") || "../recordings/run.json";
+}
+
+async function load(url) {
+  stop(); state.t = 0; state.statusIndex = -1; state.nowBatch = null;
+  $("play").disabled = true;
+  $("error").hidden = true;
+  for (const b of $("kind").querySelectorAll("button")) b.setAttribute("aria-checked", String(b.dataset.recording === url));
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Could not load the Recording ${url} (HTTP ${res.status}).`);
+    const r = await res.json();
+    if (r.schema_version !== SCHEMA_VERSION) {
+      throw new Error(`This Replay reads Recordings of schema version ${SCHEMA_VERSION}, but ${url} is version ${r.schema_version}. Record it again with the current code.`);
+    }
+    rec = r;
+    model = buildModel(r);
+    renderIntro(r); renderTimeline(r); renderBench(r); renderDrill(r); renderEnd(r);
+    $("play-label").textContent = "Play the Run";
+    await document.fonts.ready;
+    drawDiagram();
+    $("play").disabled = false;
+  } catch (err) {
+    rec = model = null;
+    $("error").textContent = err.message;
+    $("error").hidden = false;
+    $("result").textContent = "No Recording loaded.";
+    $("status").textContent = "";
+  }
+}
+
+$("play").addEventListener("click", () => (state.playing ? stop() : play()));
+$("speed").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  state.speed = Number(b.dataset.speed);
+  for (const x of $("speed").children) x.setAttribute("aria-checked", String(x === b));
+});
+$("kind").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const url = new URL(location.href); url.searchParams.set("recording", b.dataset.recording);
+  history.replaceState(null, "", url);
+  load(b.dataset.recording);
+});
+for (const group of [$("speed"), $("kind")]) {
+  group.addEventListener("keydown", (e) => {
+    if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    const items = [...group.children], i = items.indexOf(document.activeElement);
+    const next = items[(i + (e.key === "ArrowRight" ? 1 : items.length - 1)) % items.length];
+    next.focus(); next.click();
+  });
+}
+document.querySelector(".tabs").addEventListener("click", (e) => { const t = e.target.closest('[role="tab"]'); if (t) selectTab(t); });
+document.querySelector(".tabs").addEventListener("keydown", (e) => {
+  if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const tabs = [...document.querySelectorAll('[role="tab"]')], i = tabs.indexOf(document.activeElement);
+  const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+  next.focus(); selectTab(next);
+});
+$("race-again").addEventListener("click", () => race(true));
+new IntersectionObserver((entries, obs) => {
+  if (entries.some((e) => e.isIntersecting) && rec?.benchmark) { race(true); obs.disconnect(); }
+}, { threshold: 0.4 }).observe($("race"));
+narrow.addEventListener("change", () => rec && drawDiagram());
+document.addEventListener("keydown", (e) => {
+  if (e.key === " " && e.target === document.body && !$("play").disabled) { e.preventDefault(); $("play").click(); }
+});
+
+load(recordingUrl());

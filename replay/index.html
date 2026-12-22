@@ -3,104 +3,102 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pipeline Replay</title>
-<style>
-  body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
-  h1 { font-size: 1.4rem; margin-bottom: 0.25rem; }
-  .note { color: #555; margin-top: 0; }
-  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
-  th, td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid #ddd; }
-  th { font-weight: 600; }
-  .pass { color: #1f6f3f; font-weight: 600; }
-  .fail { color: #a11; font-weight: 600; }
-  pre { background: #f4f4f4; padding: 0.75rem; overflow-x: auto; font-size: 0.8rem; }
-  #error { color: #a11; }
-</style>
+<meta name="color-scheme" content="dark">
+<title>Pipeline Replay: two pipelines, one stream of Orders</title>
+<meta name="description" content="Replay of a recorded Run: a Python cron pipeline into Postgres beside SeaTunnel Batches into StarRocks, on 3 million synthetic Orders.">
+<link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="replay.css">
 </head>
 <body>
-<h1>Pipeline Replay</h1>
-<p class="note">Recorded from a real Run of the demo stack with synthetic data. Plain text for now; the designed Replay comes in ticket 08.</p>
-<nav aria-label="Recording">
-  <a href="?recording=../recordings/run.json">Clean Run</a> ·
-  <a href="?recording=../recordings/drill.json">Failure drill</a>
-</nav>
-<p id="error" role="alert"></p>
-<main id="replay" aria-live="polite"></main>
+<div class="frame">
 
-<script>
-const SCHEMA_VERSION = 1;
-const params = new URLSearchParams(location.search);
-const source = params.get("recording") || "../recordings/run.json";
+  <header class="stage">
+    <div class="intro">
+      <h1>Same Orders, two pipelines. <span class="tone">Watch which one keeps up.</span></h1>
+      <p class="lede" id="lede">A recorded Run: synthetic Orders in Elasticsearch, copied by a Python cron job into Postgres and by SeaTunnel Batches into StarRocks, side by side.</p>
+      <p class="result" id="result">Loading the Recording…</p>
 
-const el = (tag, attrs = {}, ...children) => {
-  const node = document.createElement(tag);
-  Object.assign(node, attrs);
-  node.append(...children);
-  return node;
-};
+      <div class="controls">
+        <button class="play" id="play" type="button" disabled>
+          <svg viewBox="0 0 16 16" aria-hidden="true" class="i-play"><path d="M4 2.5v11l9.5-5.5z"/></svg>
+          <svg viewBox="0 0 16 16" aria-hidden="true" class="i-pause"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>
+          <span id="play-label">Play the Run</span>
+        </button>
+        <div class="seg" role="radiogroup" aria-label="Playback speed" id="speed">
+          <button type="button" role="radio" aria-checked="false" data-speed="0.5">0.5×</button>
+          <button type="button" role="radio" aria-checked="true" data-speed="1">1×</button>
+          <button type="button" role="radio" aria-checked="false" data-speed="2">2×</button>
+        </div>
+      </div>
+      <div class="seg kind" role="radiogroup" aria-label="Which Recording" id="kind">
+        <button type="button" role="radio" aria-checked="true" data-recording="../recordings/run.json">Clean Run</button>
+        <button type="button" role="radio" aria-checked="false" data-recording="../recordings/drill.json">Failure drill</button>
+      </div>
+    </div>
 
-function table(headers, rows) {
-  return el("table", {},
-    el("thead", {}, el("tr", {}, ...headers.map(h => el("th", { scope: "col" }, h)))),
-    el("tbody", {}, ...rows.map(r => el("tr", {}, ...r.map(c => el("td", {}, String(c ?? "—")))))));
-}
+    <figure class="panel" id="panel">
+      <svg id="diagram" role="img" aria-labelledby="diagram-title"><title id="diagram-title">Live Orders flow into Elasticsearch. The Modern pipeline copies them with SeaTunnel into StarRocks every minute; the Legacy pipeline copies them with a Python cron job into Postgres every 5 minutes.</title></svg>
+      <figcaption>
+        <div class="progress" aria-hidden="true"><i id="progress-bar"></i></div>
+        <p class="clock"><span id="clock">–</span><span id="elapsed"></span></p>
+        <p class="status" id="status" aria-live="polite">Press Play to watch the recorded Run.</p>
+      </figcaption>
+    </figure>
+  </header>
 
-function render(rec) {
-  if (rec.schema_version !== SCHEMA_VERSION) {
-    throw new Error(`This Replay reads schema version ${SCHEMA_VERSION}; the Recording is version ${rec.schema_version}.`);
-  }
-  const root = document.getElementById("replay");
-  const verdict = rec.check?.passed
-    ? el("span", { className: "pass" }, "Checker passed")
-    : el("span", { className: "fail" }, "Checker failed: " + (rec.check?.failures || []).join("; "));
+  <p id="error" class="error" role="alert" hidden></p>
 
-  root.append(
-    el("p", {}, `Kind: ${rec.kind} · recorded ${rec.started_at} · SeaTunnel ${rec.versions.seatunnel}, StarRocks ${rec.versions.starrocks}, Elasticsearch ${rec.versions.elasticsearch}`),
-    el("p", {}, verdict),
-    rec.volume ? el("p", {}, `Volume: ${rec.volume.orders?.toLocaleString()} Orders, ${rec.volume.deposits?.toLocaleString()} Deposits, ${rec.volume.funds} Funds over ${rec.volume.history_days ?? "?"} days` + (rec.published ? "" : " (test volume, not published)")) : "",
-    rec.machine ? el("p", {}, `Ran on ${rec.machine}`) : "",
-    el("h2", {}, "Batch timeline"),
-    rec.overlap_s != null ? el("p", {}, `Each Batch re-reads an Overlap window of ${rec.overlap_s} s before the previous Cutoff.`) : "",
-    table(["#", "Window start", "Cutoff", "Read", "Written", "Seconds", "Outcome"],
-      rec.batches.map(b => [b.number, b.window_start, b.cutoff, b.documents_read, b.documents_written,
-                            b.duration_s == null ? null : Math.round(b.duration_s * 10) / 10, b.outcome])),
-    rec.freshness?.length ? el("h2", {}, "Freshness") : "",
-    rec.freshness?.length ? table(["Sampled at", "Newest Order in StarRocks (s old)", "Newest Order in Postgres (s old)"],
-      rec.freshness.map(f => [f.at, f.freshness_s, f.postgres_freshness_s])) : "",
-    rec.benchmark ? el("h2", {}, "Benchmark questions" + (rec.benchmark.timed_runs ? `, median of ${rec.benchmark.timed_runs} runs` : "")) : "",
-    rec.benchmark?.note ? el("p", { className: "note" }, rec.benchmark.note) : "",
-    rec.benchmark ? table(["Question", "Rows", "Answers match", "StarRocks (ms)", "Postgres (ms)"],
-      rec.benchmark.questions.map(q => [q.title || q.id, q.rows, q.answers_match ? "yes" : "NO",
-                                        q.starrocks_median_ms, q.postgres_median_ms])) : "",
-    rec.legacy_runs?.length ? el("h2", {}, "Legacy pipeline runs") : "",
-    rec.legacy_schedule_minutes ? el("p", {}, "Schedule: " + Object.entries(rec.legacy_schedule_minutes).map(([i, m]) => `${i} every ${m} min`).join(", ") + "; each run copies documents updated after that index's Last-copied time.") : "",
-    rec.legacy_runs?.length ? table(["#", "Index", "Started", "Last-copied before", "Last-copied after", "Copied", "Outcome"],
-      rec.legacy_runs.map(r => [r.run_id, r.index_name, r.started_at, r.last_copied_before, r.last_copied_after, r.documents_copied, r.outcome])) : "",
-    rec.drill ? el("h2", {}, "Failure drill") : "",
-    rec.drill ? el("p", {}, `Batch ${rec.drill.crashed_batch} was stopped after reading ${rec.drill.documents_read_when_stopped} documents; ` +
-      `the next Batch re-read its window. Two Late documents were then written behind the Cutoff ${rec.drill.modern_cutoff_before_injection}.`) : "",
-    rec.drill?.late_documents ? table(["Late document", "Last updated", "Inside Overlap window", "In StarRocks", "In Postgres"],
-      rec.drill.late_documents.map(d => [d.label, d.updated_at, d.in_overlap ? "yes" : "no",
-                                         d.in_starrocks ? "yes" : "missed", d.in_postgres ? "yes" : "missed"])) : "",
-    el("h2", {}, "Final counts"),
-    table(["Index", ...Object.keys(Object.values(rec.counts)[0])],
-      Object.entries(rec.counts).map(([index, c]) => [index, ...Object.values(c)])),
-    rec.order_status_counts ? el("h2", {}, "Order status in each store") : "",
-    rec.order_status_counts ? table(["Status", ...Object.keys(rec.order_status_counts)],
-      Object.keys(rec.order_status_counts.elasticsearch).map(k => [k, ...Object.values(rec.order_status_counts).map(c => c[k])])) : "",
-    rec.resources ? el("h2", {}, "Memory and CPU, peak per container") : "",
-    rec.resources ? el("p", {}, `Peak total memory: ${Math.round(rec.resources.peak_total_mem_mb)} MB, sampled every ${rec.resources.every_s} s.`) : "",
-    rec.resources ? table(["Container", "Peak memory (MB)", "Peak CPU (%)"],
-      Object.entries(rec.resources.peak_per_container).map(([n, p]) => [n, Math.round(p.mem_mb), p.cpu_pct])) : "",
-    rec.batches[0]?.log_excerpt ? el("h2", {}, "Batch 1 log excerpt") : "",
-    rec.batches[0]?.log_excerpt ? el("pre", {}, rec.batches[0].log_excerpt.join("\n")) : "",
-  );
-}
+  <section class="band" aria-labelledby="tl-title">
+    <div class="band-head">
+      <h2 id="tl-title">Every Batch, as it ran</h2>
+      <p>Open one to read its log, the SeaTunnel job it ran and the StarRocks tables it wrote to.</p>
+    </div>
+    <ol class="tl" id="tl"></ol>
+    <div class="detail" id="detail" hidden>
+      <p class="detail-head" id="detail-head"></p>
+      <div class="tabs" role="tablist" aria-label="Batch details">
+        <button type="button" role="tab" id="tab-log" aria-controls="pane-log" aria-selected="true">Log</button>
+        <button type="button" role="tab" id="tab-job" aria-controls="pane-job" aria-selected="false" tabindex="-1">SeaTunnel job</button>
+        <button type="button" role="tab" id="tab-ddl" aria-controls="pane-ddl" aria-selected="false" tabindex="-1">StarRocks tables</button>
+      </div>
+      <pre class="pane" id="pane-log" role="tabpanel" aria-labelledby="tab-log" tabindex="0"></pre>
+      <pre class="pane" id="pane-job" role="tabpanel" aria-labelledby="tab-job" tabindex="0" hidden></pre>
+      <pre class="pane" id="pane-ddl" role="tabpanel" aria-labelledby="tab-ddl" tabindex="0" hidden></pre>
+    </div>
+    <h3 class="sub">Legacy runs</h3>
+    <ol class="legacy" id="legacy"></ol>
+  </section>
 
-fetch(source)
-  .then(r => { if (!r.ok) throw new Error(`Could not load ${source} (${r.status}).`); return r.json(); })
-  .then(render)
-  .catch(err => { document.getElementById("error").textContent = err.message; });
-</script>
+  <section class="band" aria-labelledby="bench-title">
+    <div class="band-head">
+      <h2 id="bench-title">Same question, both stores</h2>
+      <p id="bench-note"></p>
+    </div>
+    <div class="race" id="race"></div>
+    <button type="button" class="ghost" id="race-again">Race again</button>
+  </section>
+
+  <section class="band" id="drill" aria-labelledby="drill-title" hidden>
+    <div class="band-head">
+      <h2 id="drill-title">What the Failure drill did</h2>
+      <p id="drill-summary"></p>
+    </div>
+    <div class="scroll"><table class="late" id="late"></table></div>
+  </section>
+
+  <section class="band" aria-labelledby="end-title">
+    <div class="band-head">
+      <h2 id="end-title">At the end of the Run</h2>
+      <p id="end-note"></p>
+    </div>
+    <div class="scroll"><table class="counts" id="counts"></table></div>
+  </section>
+
+  <footer class="foot">
+    <p id="signature"></p>
+    <p class="links"><a href="https://github.com/YazidYaakub/starrocks-seatunnel-pipeline">The code, and how to record your own Run</a></p>
+  </footer>
+</div>
+<script src="replay.js"></script>
 </body>
 </html>

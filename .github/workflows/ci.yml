@@ -25,6 +25,8 @@ jobs:
           enable-cache: true
       - name: Install
         run: uv sync --locked
+      - name: Browser for the Replay tests
+        run: uv run playwright install --with-deps chromium
       - name: Tests
         run: uv run pytest -q
       - name: Check published Recordings
