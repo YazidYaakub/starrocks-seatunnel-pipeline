@@ -162,7 +162,7 @@ function drawDiagram() {
 
   const tall = L === LAYOUTS.tall;
   label(g, L.src[0], L.src[1] + (tall ? -22 : 26), "Live Orders", "");
-  label(g, L.src[0], L.src[1] + (tall ? 22 : 48), `${rec.volume?.live_orders_per_second ?? 20} per second`, "sub");
+  label(g, L.src[0] + (tall ? 78 : 0), L.src[1] + (tall ? 0 : 48), `${rec.volume?.live_orders_per_second ?? 20} per second`, "sub");
   label(g, hx, hy + c + 20, "Elasticsearch");
   label(g, L.st[0], L.st[1] - 22, tall ? "SeaTunnel\nevery minute" : "SeaTunnel · every minute", "seatunnel");
   label(g, L.cron[0], L.cron[1] + (tall ? -26 : 24), tall ? "Python cron\nevery 5 min" : "Python cron · every 5 min");
