@@ -149,13 +149,19 @@ def screenshot(session: str, dashboard: int, image: Path) -> None:
             page.wait_for_selector("[data-testid='dashcard'] svg, [data-testid='dashcard'] canvas", timeout=120_000)
             page.wait_for_load_state("networkidle", timeout=120_000)
             page.wait_for_timeout(2000)
-            box = page.evaluate("""() => {
+            # crop to the dashboard title and its charts, leaving out Metabase's sidebar
+            box = page.evaluate("""(title) => {
                 const r = [...document.querySelectorAll("[data-testid='dashcard']")].map((e) => e.getBoundingClientRect());
-                return { right: Math.max(...r.map((b) => b.right)), bottom: Math.max(...r.map((b) => b.bottom)) };
-            }""")
+                const heading = [...document.querySelectorAll("h1, h2, [data-testid='dashboard-name-heading']")]
+                    .find((e) => (e.textContent || e.value || "").includes(title) || e.value === title);
+                const top = heading ? heading.getBoundingClientRect().top : Math.min(...r.map((b) => b.top));
+                return { left: Math.min(...r.map((b) => b.left)), top,
+                         right: Math.max(...r.map((b) => b.right)), bottom: Math.max(...r.map((b) => b.bottom)) };
+            }""", DASHBOARD)
+            x, y = max(0, box["left"] - 16), max(0, box["top"] - 16)
             image.parent.mkdir(parents=True, exist_ok=True)
             page.screenshot(path=str(image), type="jpeg", quality=80,
-                            clip={"x": 0, "y": 0, "width": min(1280, box["right"] + 24), "height": box["bottom"] + 24})
+                            clip={"x": x, "y": y, "width": min(1280, box["right"] + 16) - x, "height": box["bottom"] + 16 - y})
         finally:
             browser.close()
 

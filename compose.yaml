@@ -162,7 +162,9 @@ services:
       MB_CHECK_FOR_UPDATES: "false"
     ports:
       - "127.0.0.1:3000:3000"   # Metabase UI, reach it through an SSH tunnel
-    mem_limit: 1536m
+    # The JVM needs ~0.6 GB beyond its 1 GB heap (code, threads); at 1.5 GB the
+    # container was stopped mid-Run.
+    mem_limit: 2g
     healthcheck:
       test: ["CMD-SHELL", "curl -fs http://localhost:3000/api/health || exit 1"]
       interval: 10s
