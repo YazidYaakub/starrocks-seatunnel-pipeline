@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Pipeline Replay: two pipelines, one stream of Orders</title>
-<meta name="description" content="Replay of a recorded Run: a Python cron pipeline into Postgres beside SeaTunnel Batches into StarRocks, on 3 million synthetic Orders.">
+<meta name="description" content="Replay of a recorded Run on 3 million synthetic nested Orders: a Python cron job flattening them into Postgres for Metabase, beside SeaTunnel Batches into StarRocks, where dbt builds Bronze, Silver and Gold layers for Superset.">
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="replay.css">
 </head>
@@ -15,7 +15,7 @@
   <header class="stage">
     <div class="intro">
       <h1>Same Orders, two pipelines. <span class="tone">Watch which one keeps up.</span></h1>
-      <p class="lede" id="lede">A recorded Run: synthetic Orders in Elasticsearch, copied by a Python cron job into Postgres and by SeaTunnel Batches into StarRocks, side by side.</p>
+      <p class="lede" id="lede">A recorded Run: synthetic nested Orders in Elasticsearch. A Python cron job flattens them into Postgres; SeaTunnel Batches land them in StarRocks, where dbt builds and tests the Silver and Gold layers.</p>
       <p class="result" id="result">Loading the Recording…</p>
 
       <div class="controls">
@@ -37,7 +37,7 @@
     </div>
 
     <figure class="panel" id="panel">
-      <svg id="diagram" role="img" aria-labelledby="diagram-title"><title id="diagram-title">Live Orders flow into Elasticsearch. The Modern pipeline copies them with SeaTunnel into StarRocks every minute; the Legacy pipeline copies them with a Python cron job into Postgres every 5 minutes.</title></svg>
+      <svg id="diagram" role="img" aria-labelledby="diagram-title"><title id="diagram-title">Live Orders flow into Elasticsearch, then through the Modern pipeline (SeaTunnel, the Bronze, Silver and Gold layers in StarRocks, Superset) and the Legacy pipeline (a Python cron job, Postgres, Metabase).</title></svg>
       <figcaption>
         <div class="progress" aria-hidden="true"><i id="progress-bar"></i></div>
         <p class="clock"><span id="clock">–</span><span id="elapsed"></span></p>
@@ -71,7 +71,7 @@
 
   <section class="band" aria-labelledby="bench-title">
     <div class="band-head">
-      <h2 id="bench-title">Same question, both stores</h2>
+      <h2 id="bench-title">Same question, three ways</h2>
       <p id="bench-note"></p>
     </div>
     <div class="race" id="race"></div>

@@ -1,6 +1,6 @@
 {
  "schema_version": 2,
- "kind": "drill",
+ "kind": "run",
  "published": false,
  "started_at": "2026-12-22 15:00:00",
  "versions": {
@@ -112,8 +112,8 @@
  ],
  "counts": {
   "orders": {
-   "elasticsearch": 26002,
-   "starrocks": 26001,
+   "elasticsearch": 26000,
+   "starrocks": 26000,
    "postgres": 26000
   },
   "deposits": {
@@ -143,12 +143,12 @@
  },
  "order_status_counts": {
   "elasticsearch": {
-   "filled": 23002,
+   "filled": 23000,
    "cancelled": 2500,
    "pending": 500
   },
   "starrocks": {
-   "filled": 23001,
+   "filled": 23000,
    "cancelled": 2500,
    "pending": 500
   },
@@ -196,42 +196,47 @@
    "outcome": "succeeded"
   }
  ],
- "drill": {
-  "crashed_batch": 2,
-  "seatunnel_job_id": "1",
-  "attempts": 1,
-  "documents_read_when_stopped": 1200,
-  "documents_written_when_stopped": 0,
-  "modern_cutoff_before_injection": "2026-12-22 15:16:00",
-  "legacy_last_copied_before_injection": "2026-12-22 15:15:30.000000",
-  "injected_at": "2026-12-22 15:16:03",
-  "late_documents": [
+ "benchmark": {
+  "reference_time": "2026-12-22 15:20:00",
+  "questions": [
    {
-    "label": "inside_overlap",
-    "order_id": "a",
-    "updated_at": "2026-12-22 15:14:30.000000",
-    "status": "filled",
-    "in_overlap": true,
-    "in_starrocks": true,
-    "in_postgres": false
+    "id": "aum_per_fund_per_day",
+    "answers_match": true,
+    "starrocks_median_ms": 80.1,
+    "postgres_median_ms": 900.2,
+    "gold_matches": true,
+    "answer_sha256": {},
+    "gold_ms": [
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "gold_median_ms": 3.0,
+    "rows": 600
    },
    {
-    "label": "outside_overlap",
-    "order_id": "b",
-    "updated_at": "2026-12-22 15:11:00.000000",
-    "status": "filled",
-    "in_overlap": false,
-    "in_starrocks": false,
-    "in_postgres": false
+    "id": "order_volume_per_fund_per_hour_30d",
+    "answers_match": true,
+    "starrocks_median_ms": 40.0,
+    "postgres_median_ms": 300.5,
+    "gold_matches": true,
+    "answer_sha256": {},
+    "gold_ms": [
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "gold_median_ms": 3.0,
+    "rows": 480
    }
-  ],
-  "errors": []
+  ]
  },
  "silver_vs_postgres": {
-  "excluded_orders": [
-   "a",
-   "b"
-  ],
+  "excluded_orders": [],
   "tables": {
    "orders": {
     "silver": {
@@ -273,6 +278,78 @@
      "checksum": 1288490188200
     }
    }
+  }
+ },
+ "dashboards": {
+  "superset": {
+   "tool": "Superset",
+   "store": "StarRocks Gold",
+   "timed_runs": 5,
+   "cache": "off (force)",
+   "charts": [
+    {
+     "id": "aum_per_fund_per_day",
+     "title": "aum_per_fund_per_day",
+     "rows": 60,
+     "ms": [
+      60.0,
+      60.0,
+      60.0,
+      60.0,
+      60.0
+     ],
+     "median_ms": 60.0
+    },
+    {
+     "id": "order_volume_per_fund_per_hour_30d",
+     "title": "order_volume_per_fund_per_hour_30d",
+     "rows": 60,
+     "ms": [
+      60.0,
+      60.0,
+      60.0,
+      60.0,
+      60.0
+     ],
+     "median_ms": 80.0
+    }
+   ],
+   "image": "run-pass-superset.jpg"
+  },
+  "metabase": {
+   "tool": "Metabase",
+   "store": "Postgres",
+   "timed_runs": 5,
+   "cache": "off (ignore_cache)",
+   "charts": [
+    {
+     "id": "aum_per_fund_per_day",
+     "title": "aum_per_fund_per_day",
+     "rows": 600,
+     "ms": [
+      150.0,
+      150.0,
+      150.0,
+      150.0,
+      150.0
+     ],
+     "median_ms": 150.0
+    },
+    {
+     "id": "order_volume_per_fund_per_hour_30d",
+     "title": "order_volume_per_fund_per_hour_30d",
+     "rows": 480,
+     "ms": [
+      150.0,
+      150.0,
+      150.0,
+      150.0,
+      150.0
+     ],
+     "median_ms": 200.0
+    }
+   ],
+   "image": "run-pass-metabase.jpg"
   }
  }
 }

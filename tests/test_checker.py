@@ -6,7 +6,7 @@ from pathlib import Path
 
 from pipeline_demo.checker import check
 
-GOOD = json.loads((Path(__file__).parent / "fixtures" / "tracer-pass.json").read_text())
+GOOD = json.loads((Path(__file__).parent / "fixtures" / "run-pass.json").read_text())
 
 
 def mutated(fn):
@@ -49,7 +49,7 @@ def test_batch_without_recorded_counts_fails():
     assert any("not recorded" in f for f in failures)
 
 
-INCREMENTAL = json.loads((Path(__file__).parent / "fixtures" / "incremental-pass.json").read_text())
+INCREMENTAL = json.loads((Path(__file__).parent / "fixtures" / "run-pass.json").read_text())
 
 
 def mutated_run(fn):
@@ -163,8 +163,8 @@ def test_drill_that_did_not_complete_fails():
 
 # --- Recording version 2: Silver against Postgres (ADR 0010) ----------------
 
-RUN_V2 = json.loads((Path(__file__).parent / "fixtures" / "run-v2-pass.json").read_text())
-DRILL_V2 = json.loads((Path(__file__).parent / "fixtures" / "drill-v2-pass.json").read_text())
+RUN_V2 = json.loads((Path(__file__).parent / "fixtures" / "run-pass.json").read_text())
+DRILL_V2 = json.loads((Path(__file__).parent / "fixtures" / "drill-pass.json").read_text())
 
 
 def mutated_v2(fn, base=RUN_V2):
@@ -206,8 +206,9 @@ def test_comparison_may_only_leave_out_the_drills_late_documents():
     assert any("leaves out Orders" in f for f in failures)
 
 
-def test_version_1_is_still_accepted_until_the_re_record():
-    assert check(INCREMENTAL) == []
+def test_version_1_is_rejected():
+    failures = mutated_v2(lambda r: r.update(schema_version=1))
+    assert failures and "schema_version" in failures[0]
 
 
 # --- dbt tests per Batch (ticket 03), Gold layer (ticket 04) ------------------
@@ -272,3 +273,10 @@ def test_drill_needs_no_dashboard_times():
 def test_run_without_metabase_load_times_fails():
     failures = mutated_v2(lambda r: r["dashboards"].pop("metabase"))
     assert "no Metabase Dashboard load times recorded" in failures
+
+
+def test_metabase_chart_cut_off_below_the_answer_fails():
+    def cap(r):
+        r["dashboards"]["metabase"]["charts"][0]["rows"] = 2000
+    failures = mutated_v2(cap)
+    assert any("Metabase: " in f and "2000 rows" in f for f in failures)

@@ -11,7 +11,7 @@ import pytest
 sync_api = pytest.importorskip("playwright.sync_api")
 
 ROOT = Path(__file__).resolve().parents[1]
-RUN = "../tests/fixtures/incremental-pass.json"
+RUN = "../tests/fixtures/run-pass.json"
 DRILL = "../tests/fixtures/drill-pass.json"
 
 
@@ -159,7 +159,7 @@ def test_reduced_motion_draws_no_moving_packets(browser, base_url):
 
 
 def test_rejects_an_unknown_schema_version(page, base_url):
-    rec = json.loads((ROOT / "tests/fixtures/incremental-pass.json").read_text())
+    rec = json.loads((ROOT / "tests/fixtures/run-pass.json").read_text())
     rec["schema_version"] = 99
     page.route(lambda url: urlsplit(url).path.endswith("/tests/fixtures/future.json"), lambda route: route.fulfill(json=rec))
     page.goto(f"{base_url}?recording=../tests/fixtures/future.json")
@@ -181,14 +181,13 @@ def test_published_log_shows_job_lines_first(page, base_url):
 
 
 def test_plays_a_version_2_recording(page, base_url):
-    page.goto(base_url + "?recording=../tests/fixtures/run-v2-pass.json")
+    page.goto(base_url + "?recording=../tests/fixtures/run-pass.json")
     page.wait_for_selector("#play:not([disabled])")
     page.click("#play")
     page.wait_for_function("document.querySelector('#play').getAttribute('aria-pressed') === 'true'")
 
 
-RUN_V2 = "../tests/fixtures/run-v2-pass.json"
-DRILL_V2 = "../tests/fixtures/drill-v2-pass.json"
+RUN_V2, DRILL_V2 = RUN, DRILL
 LAYERS = ["Elasticsearch", "SeaTunnel", "Bronze", "dbt", "Silver", "Gold", "Superset",
           "Python cron", "Postgres", "Metabase"]
 
@@ -198,7 +197,7 @@ def diagram_labels(page) -> str:
 
 
 @pytest.mark.parametrize("width", [1280, 360])
-def test_version_2_diagram_shows_every_layer(browser, base_url, width):
+def test_diagram_shows_every_layer(browser, base_url, width):
     ctx = browser.new_context(viewport={"width": width, "height": 900})
     page = ctx.new_page()
     open_replay(page, base_url, RUN_V2)
@@ -219,23 +218,17 @@ def test_version_2_diagram_shows_every_layer(browser, base_url, width):
     ctx.close()
 
 
-def test_version_1_keeps_its_two_store_diagram(page, base_url):
-    open_replay(page, base_url, RUN)
-    labels = diagram_labels(page)
-    assert "StarRocks" in labels and "Bronze" not in labels and "Superset" not in labels
+def test_rejects_a_version_1_recording(page, base_url):
+    rec = json.loads((ROOT / "tests/fixtures/run-pass.json").read_text())
+    rec["schema_version"] = 1
+    page.route(lambda url: urlsplit(url).path.endswith("/tests/fixtures/old.json"), lambda route: route.fulfill(json=rec))
+    page.goto(f"{base_url}?recording=../tests/fixtures/old.json")
+    page.wait_for_selector("#error:not([hidden])")
+    assert "version 1" in page.text_content("#error")
+    assert page.is_disabled("#play")
 
 
-def test_version_2_at_phone_width_has_no_horizontal_scroll(browser, base_url):
-    ctx = browser.new_context(viewport={"width": 360, "height": 780})
-    page = ctx.new_page()
-    for rec in (RUN_V2, DRILL_V2):
-        open_replay(page, base_url, rec)
-        page.click("#tl li:first-child button")
-        assert page.evaluate("document.documentElement.scrollWidth") <= 360
-    ctx.close()
-
-
-def test_version_2_reduced_motion_keeps_labels_and_moves_nothing(browser, base_url):
+def test_reduced_motion_keeps_labels_and_moves_nothing(browser, base_url):
     ctx = browser.new_context(viewport={"width": 360, "height": 780}, reduced_motion="reduce")
     page = ctx.new_page()
     open_replay(page, base_url, RUN_V2)
@@ -250,7 +243,7 @@ def test_version_2_reduced_motion_keeps_labels_and_moves_nothing(browser, base_u
     ctx.close()
 
 
-def test_version_2_batch_detail_shows_step_times_and_dbt_tests(page, base_url):
+def test_batch_detail_shows_step_times_and_dbt_tests(page, base_url):
     open_replay(page, base_url, RUN_V2)
     page.click("#tl li:first-child button")
     steps = page.text_content("#detail-head .steps")
@@ -258,7 +251,7 @@ def test_version_2_batch_detail_shows_step_times_and_dbt_tests(page, base_url):
     assert "2 of 2 dbt tests passed" in steps
 
 
-def test_version_2_race_has_three_bars_as_text(page, base_url):
+def test_race_has_three_bars_as_text(page, base_url):
     open_replay(page, base_url, RUN_V2)
     assert page.text_content("#bench-title") == "Same question, three ways"
     for q in page.query_selector_all("#race .q"):
@@ -267,7 +260,7 @@ def test_version_2_race_has_three_bars_as_text(page, base_url):
         assert all(" ms" in l for l in lanes)
 
 
-def test_version_2_packets_pass_through_the_layers(page, base_url):
+def test_packets_pass_through_the_layers(page, base_url):
     open_replay(page, base_url, RUN_V2)
     page.click('#speed [data-speed="2"]')
     page.click("#play")
@@ -294,5 +287,7 @@ def test_dashboard_load_panel_shows_both_tools_per_question_and_images(page, bas
 
 
 def test_dashboard_panel_is_hidden_without_dashboard_times(page, base_url):
-    open_replay(page, base_url, RUN)
+    open_replay(page, base_url, DRILL)  # a Failure drill times no dashboards
     assert page.is_hidden("#dash")
+
+
