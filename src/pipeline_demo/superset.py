@@ -109,7 +109,8 @@ def query_context(dataset: int, fd: dict) -> dict:
             "series_columns": ["fund_id"],
             "post_processing": [{"operation": "pivot", "options": {
                 "index": [fd["x_axis"]], "columns": ["fund_id"],
-                "aggregates": {fd["metrics"][0]["label"]: {"operator": "mean"}}, "drop_missing_columns": False}}],
+                "aggregates": {fd["metrics"][0]["label"]: {"operator": "mean"}}, "drop_missing_columns": False}},
+                {"operation": "flatten"}],
         }],
     }
 
@@ -123,8 +124,11 @@ def build(reference: datetime) -> dict:
     dash = ensure(c, "dashboard", {"dashboard_title": DASHBOARD}, {"dashboard_title": DASHBOARD, "published": True})
     charts = []
     for qid, title, view, viz, x_axis, metric, grain in CHARTS:
-        dataset = ensure(c, "dataset", {"table_name": view, "schema": "gold"},
-                         {"database": db, "schema": "gold", "table_name": view})
+        # A SQL dataset reading the Gold view as is: Superset's StarRocks dialect
+        # lists no columns for a materialized view taken as a plain table.
+        dataset = ensure(c, "dataset", {"table_name": f"gold_{view}"},
+                         {"database": db, "schema": "gold", "table_name": f"gold_{view}",
+                          "sql": f"SELECT * FROM gold.{view}"})
         # the time column must be marked temporal for a time-series chart
         cols = c.get(f"/api/v1/dataset/{dataset}").raise_for_status().json()["result"]["columns"]
         if not any(col["column_name"] == x_axis and col["is_dttm"] for col in cols):
@@ -187,7 +191,14 @@ def screenshot(dashboard: int, image: Path) -> None:
             page.wait_for_load_state("networkidle", timeout=120_000)
             page.wait_for_timeout(2000)  # let the chart animation finish
             image.parent.mkdir(parents=True, exist_ok=True)
-            page.screenshot(path=str(image), type="jpeg", quality=80, full_page=True)
+            # crop to the dashboard title and its charts
+            box = page.evaluate("""() => {
+                const els = [...document.querySelectorAll('.dashboard-component-chart-holder')];
+                const r = els.map((e) => e.getBoundingClientRect());
+                return { right: Math.max(...r.map((b) => b.right)), bottom: Math.max(...r.map((b) => b.bottom)) };
+            }""")
+            clip = {"x": 0, "y": 0, "width": min(1280, box["right"] + 24), "height": box["bottom"] + 24}
+            page.screenshot(path=str(image), type="jpeg", quality=80, clip=clip)
         finally:
             browser.close()
 
