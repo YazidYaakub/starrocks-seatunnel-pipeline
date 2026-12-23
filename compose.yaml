@@ -56,17 +56,6 @@ services:
       starrocks:
         condition: service_healthy
 
-  # One-shot runner used by the ticket 01 tracer (local mode).
-  seatunnel:
-    image: pipeline-demo/seatunnel:3.1.0
-    profiles: ["batch"]
-    environment:
-      JAVA_OPTS: -Xms256m -Xmx1g
-    mem_limit: 1536m
-    network_mode: service:starrocks
-    volumes:
-      - ./seatunnel/jobs:/jobs:ro
-
   postgres:
     image: postgres:17.12
     restart: unless-stopped
@@ -109,6 +98,13 @@ services:
     mem_limit: 2g
     volumes:
       - ./airflow/dags:/opt/airflow/dags:ro
+    # Healthy once its database is migrated and the scheduler runs, so
+    # `up --wait` does not hand over an Airflow that still refuses commands.
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8080/api/v2/monitor/health | grep -q '\"scheduler\":{\"status\":\"healthy\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
     depends_on:
       postgres:
         condition: service_healthy

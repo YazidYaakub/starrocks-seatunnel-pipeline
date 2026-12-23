@@ -1,0 +1,16 @@
+# Builds the Silver layer (and, later, the Gold layer) inside StarRocks from the
+# Bronze tables SeaTunnel writes (ADR 0010). Each Batch runs it for its own
+# window: --vars '{window_start: ..., cutoff: ...}'.
+name: pipeline_demo
+version: "1.0"
+profile: pipeline_demo
+model-paths: ["models"]
+target-path: target
+vars:
+  window_start: "1970-01-01 00:00:00"
+  cutoff: "2100-01-01 00:00:00"
+models:
+  pipeline_demo:
+    silver:
+      +materialized: incremental
+      +incremental_strategy: merge

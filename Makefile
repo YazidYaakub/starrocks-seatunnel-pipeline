@@ -1,4 +1,4 @@
-.PHONY: up down tracer run drill check test replay clean superset
+.PHONY: up down run drill check test replay clean superset
 
 VOLUME ?= published
 LIVE   ?= 600
@@ -8,9 +8,6 @@ up:            ## Build and start the stack (Elasticsearch, StarRocks, SeaTunnel
 
 down:          ## Stop the stack (keeps data volumes)
 	docker compose down
-
-tracer: up     ## Ticket 01: one Batch end to end, writes out/tracer.json (pause the Batch DAG first)
-	uv run python -m pipeline_demo.tracer
 
 export PYTHONUNBUFFERED = 1
 

@@ -178,3 +178,10 @@ def test_published_log_shows_job_lines_first(page, base_url):
     assert page.is_hidden("#pane-log details pre")
     page.click("#pane-log summary")
     assert "TaskLocation" in page.text_content("#pane-log details pre")
+
+
+def test_plays_a_version_2_recording(page, base_url):
+    page.goto(base_url + "?recording=../tests/fixtures/run-v2-pass.json")
+    page.wait_for_selector("#play:not([disabled])")
+    page.click("#play")
+    page.wait_for_function("document.querySelector('#play').getAttribute('aria-pressed') === 'true'")

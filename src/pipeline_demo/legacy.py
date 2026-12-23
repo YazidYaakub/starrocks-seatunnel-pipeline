@@ -1,8 +1,10 @@
 """The Legacy pipeline (ADR 0009): one scheduled job per index.
 
 Each run reads the documents whose last-updated time is strictly after that
-index's Last-copied time, upserts them into Postgres by ID, and saves the newest
-last-updated time it copied, all in one transaction. There is no Overlap window.
+index's Last-copied time, flattens them (nested objects into columns, Status
+history into its child table, ADR 0010), upserts them into Postgres by ID, and
+saves the newest last-updated time it copied, all in one transaction. There is
+no Overlap window.
 
     python -m pipeline_demo.legacy            # run the schedule (like cron)
     python -m pipeline_demo.legacy orders     # one run of one index
@@ -19,7 +21,8 @@ from datetime import datetime
 import httpx
 import psycopg
 
-from pipeline_demo.generator import ES_TIMESTAMP_FORMAT, KEYS, MAPPINGS, TIMESTAMP_FORMAT, utcnow
+from pipeline_demo import flat
+from pipeline_demo.generator import ES_TIMESTAMP_FORMAT, TIMESTAMP_FORMAT, utcnow
 
 SCHEDULE_MINUTES = {"orders": 5, "deposits": 15, "fund_prices": 15}
 PAGE = 5000
@@ -57,9 +60,10 @@ def search_pages(es: httpx.Client, index: str, after: datetime | None):
 
 def copy_index(index: str) -> dict:
     """One Legacy run for one index. Returns the run row."""
-    columns = list(MAPPINGS[index])
-    key = KEYS[index]
+    columns = flat.COLUMNS[index]
+    key = flat.KEYS[index][0]
     updates = ", ".join(f"{c} = EXCLUDED.{c}" for c in columns if c != key)
+    history = flat.COLUMNS["order_status_history"]
     started = utcnow()
     with connect() as conn, httpx.Client(base_url=ES_URL, timeout=120) as es:
         with conn.cursor() as cur:
@@ -74,13 +78,25 @@ def copy_index(index: str) -> dict:
         try:
             with conn.cursor() as cur:
                 cur.execute(f"CREATE TEMP TABLE staging (LIKE {index}) ON COMMIT DROP")
+                if index == "orders":
+                    cur.execute("CREATE TEMP TABLE staging_history (LIKE order_status_history) ON COMMIT DROP")
                 for page in search_pages(es, index, before):
+                    rows = [flat.flatten(index, doc) for doc in page]
                     cur.execute("TRUNCATE staging")
                     with cur.copy(f"COPY staging ({', '.join(columns)}) FROM STDIN") as cp:
-                        for doc in page:
-                            cp.write_row([doc[c] for c in columns])
+                        for row, _ in rows:
+                            cp.write_row([row[c] for c in columns])
                     cur.execute(f"INSERT INTO {index} SELECT * FROM staging "
                                 f"ON CONFLICT ({key}) DO UPDATE SET {updates}")
+                    if index == "orders":
+                        # a copied Order's Status history replaces its earlier rows as a whole
+                        cur.execute("TRUNCATE staging_history")
+                        with cur.copy(f"COPY staging_history ({', '.join(history)}) FROM STDIN") as cp:
+                            for _, children in rows:
+                                for child in children:
+                                    cp.write_row([child[c] for c in history])
+                        cur.execute("DELETE FROM order_status_history h USING staging s WHERE h.order_id = s.order_id")
+                        cur.execute("INSERT INTO order_status_history SELECT * FROM staging_history")
                     copied += len(page)
                     newest = max(newest or datetime.min, datetime.strptime(page[-1]["updated_at"], TIMESTAMP_FORMAT))
                 if newest is not None and newest != before:

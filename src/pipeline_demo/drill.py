@@ -68,31 +68,40 @@ def inject_late_documents(after, timeout_s: int = 900) -> dict:
     first Modern Batch whose Cutoff is past that run's Last-copied time, and
     writes the two Late Orders before the next Batch starts."""
     deadline = time.monotonic() + timeout_s
+    seen = after
     while time.monotonic() < deadline:
         runs = [r for r in stores.legacy_runs()
-                if r["index_name"] == "orders" and r["outcome"] == "succeeded" and r["started_at"] > after]
-        if runs:
+                if r["index_name"] == "orders" and r["outcome"] == "succeeded" and r["started_at"] > seen]
+        if not runs:
+            time.sleep(5)
+            continue
+        seen = max(r["started_at"] for r in runs)
+        last_copied = _legacy_last_copied()
+        # Time the documents against the newest Batch: an older one would leave
+        # the next windows already run, so the Modern pipeline could not catch them.
+        cutoff = None
+        while time.monotonic() < deadline:
+            done = [b["cutoff"] for b in stores.batches() if b["outcome"] == "succeeded"]
+            if done and done[-1] > last_copied:
+                cutoff = done[-1]
+                break
+            time.sleep(0.5)
+        if cutoff is None:
             break
-        time.sleep(5)
-    else:
-        raise TimeoutError("no Legacy Orders run to inject Late documents after")
-    last_copied = _legacy_last_copied()
-    while time.monotonic() < deadline:
-        done = [b for b in stores.batches() if b["outcome"] == "succeeded" and b["cutoff"] > last_copied]
-        if done:
-            cutoff = done[0]["cutoff"]
+        inside, outside = cutoff - INSIDE_BY, cutoff - OUTSIDE_BY
+        if inside < last_copied:
             break
-        time.sleep(0.5)
+        # Legacy has not copied that far yet behind this Cutoff: wait for its next run.
     else:
+        raise TimeoutError("no Legacy Orders run and Modern Batch to place the Late documents between")
+    if cutoff is None or inside >= last_copied:
         raise TimeoutError("no Modern Batch past the Legacy Last-copied time")
-    inside, outside = cutoff - INSIDE_BY, cutoff - OUTSIDE_BY
-    if inside >= last_copied:
-        raise RuntimeError(f"timing: inside {inside} is not behind Last-copied {last_copied}")
     docs = []
     for label, ts in (("inside_overlap", inside), ("outside_overlap", outside)):
         docs.append({
-            "order_id": str(uuid.uuid4()), "investor_id": "I000001", "fund_id": "F01", "side": "buy",
-            "units": 10.0, "amount": 15.0, "status": "filled",
+            "order_id": str(uuid.uuid4()), "investor": generator.investor_doc(1), "fund": generator.fund_doc("F01"),
+            "side": "buy", "units": 10.0, "amount": 15.0, "status": "filled",
+            "status_history": [{"status": "filled", "at": generator.fmt(ts)}],
             "created_at": generator.fmt(ts), "updated_at": generator.fmt(ts), "_label": label,
         })
     with stores.elasticsearch() as es:

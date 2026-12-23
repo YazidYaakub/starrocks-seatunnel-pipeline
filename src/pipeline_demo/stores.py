@@ -59,16 +59,6 @@ def apply_starrocks_schema() -> None:
             cur.execute(statement)
 
 
-def truncate_starrocks(tables: tuple[str, ...] = ("platform.orders",)) -> None:
-    with starrocks() as conn, conn.cursor() as cur:
-        for table in tables:
-            cur.execute(f"TRUNCATE TABLE {table}")
-
-
-def truncate_starrocks_orders() -> None:
-    truncate_starrocks(("platform.orders",))
-
-
 def es_count(index: str) -> int:
     with elasticsearch() as es:
         es.post(f"/{index}/_refresh").raise_for_status()
@@ -103,7 +93,7 @@ def batches() -> list[dict]:
 
 
 def freshness_seconds(now) -> float | None:
-    """How old the newest Order visible in StarRocks is."""
+    """How old the newest Order visible in the Silver layer is."""
     with starrocks("platform") as conn, conn.cursor() as cur:
         cur.execute("SELECT MAX(updated_at) FROM orders")
         newest = cur.fetchone()[0]
@@ -131,7 +121,7 @@ def prepare_postgres(timeout_s: int = 120) -> None:
                 raise
             time.sleep(3)
     with legacy.connect() as conn:
-        conn.execute("DROP TABLE IF EXISTS orders, deposits, fund_prices, last_copied, runs")
+        conn.execute("DROP TABLE IF EXISTS orders, order_status_history, deposits, fund_prices, last_copied, runs")
         conn.execute((REPO_ROOT / "postgres" / "schema.sql").read_text())
 
 
@@ -160,3 +150,75 @@ def legacy_runs() -> list[dict]:
     cols = ["run_id", "index_name", "started_at", "finished_at", "last_copied_before",
             "last_copied_after", "documents_copied", "outcome", "note"]
     return [dict(zip(cols, r)) for r in _pg(f"SELECT {', '.join(cols)} FROM runs ORDER BY run_id")]
+
+
+# --- Silver against Postgres (ADR 0010) -------------------------------------
+
+def _row_text(dialect: str, columns: list[str]) -> str:
+    """One row as text, formatted the same way on both databases."""
+    from pipeline_demo import flat
+
+    parts = []
+    for c in columns:
+        if c in flat.TIMESTAMPS:
+            parts.append(f"date_format({c}, '%Y-%m-%d %H:%i:%s.%f')" if dialect == "starrocks"
+                         else f"to_char({c}, 'YYYY-MM-DD HH24:MI:SS.US')")
+        else:
+            parts.append(f"cast({c} as varchar)")
+    return f"concat_ws('|', {', '.join(parts)})"
+
+
+def fingerprint_sql(dialect: str, table: str, exclude_orders: tuple[str, ...] = ()) -> str:
+    """Row count and a checksum (sum of the first 32 bits of each row's MD5).
+    The query takes no parameters: the date format's % signs would clash with
+    the drivers' placeholders, so excluded Order IDs (UUIDs) are written in."""
+    import uuid
+
+    from pipeline_demo import flat
+
+    text = _row_text(dialect, flat.COLUMNS[table])
+    bits = (f"cast(conv(substr(md5({text}), 1, 8), 16, 10) as bigint)" if dialect == "starrocks"
+            else f"('x' || substr(md5({text}), 1, 8))::bit(32)::bigint")
+    where = ""
+    if exclude_orders and "order_id" in flat.COLUMNS[table]:
+        ids = ", ".join(f"'{uuid.UUID(order_id)}'" for order_id in exclude_orders)
+        where = f"WHERE order_id NOT IN ({ids})"
+    return f"SELECT COUNT(*), COALESCE(SUM({bits}), 0) FROM {table} {where}"
+
+
+def silver_vs_postgres(exclude_orders: tuple[str, ...] = ()) -> dict:
+    """Per flat table: rows and checksum in the Silver layer and in Postgres.
+    Orders in `exclude_orders` (the drill's reported misses) are left out of both."""
+    from pipeline_demo import flat
+
+    out = {}
+    for table in flat.COLUMNS:
+        with starrocks("platform") as conn, conn.cursor() as cur:
+            cur.execute(fingerprint_sql("starrocks", table, exclude_orders))
+            sr = cur.fetchone()
+        pg = _pg(fingerprint_sql("postgres", table, exclude_orders))[0]
+        out[table] = {"silver": {"rows": int(sr[0]), "checksum": int(sr[1])},
+                      "postgres": {"rows": int(pg[0]), "checksum": int(pg[1])}}
+    return {"excluded_orders": list(exclude_orders), "tables": out}
+
+
+SILVER_TABLES = ("platform.orders", "platform.order_status_history", "platform.deposits", "platform.fund_prices")
+
+
+def reset_starrocks_layers() -> None:
+    """Empties Bronze and the Batch log, and drops Silver so the first Batch's
+    dbt run builds it from scratch."""
+    with starrocks() as conn, conn.cursor() as cur:
+        for table in ("bronze.orders", "bronze.deposits", "bronze.fund_prices", "pipeline.batches"):
+            cur.execute(f"TRUNCATE TABLE {table}")
+        for table in SILVER_TABLES:
+            cur.execute(f"DROP TABLE IF EXISTS {table}")
+
+
+def silver_definitions() -> str:
+    with starrocks() as conn, conn.cursor() as cur:
+        out = []
+        for table in SILVER_TABLES:
+            cur.execute(f"SHOW CREATE TABLE {table}")
+            out.append(cur.fetchone()[1] + ";")
+    return "\n\n".join(out)

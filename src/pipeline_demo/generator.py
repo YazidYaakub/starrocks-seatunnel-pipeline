@@ -4,6 +4,11 @@ History: Fund prices for every Fund and day, Deposits, and Orders whose amount
 uses that day's Fund price. Live: new pending Orders arrive at a steady rate and
 earlier pending Orders later become filled or cancelled (ADR 0005).
 
+Documents are nested the way the original platform's were (ADR 0010): Orders and
+Deposits carry an `investor` object, Orders and Fund prices a `fund` object, and
+each Order a Status history array that only ever grows and whose last entry is
+its current status.
+
 All timestamps are naive UTC, formatted to the microsecond.
 """
 
@@ -15,6 +20,7 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
+from functools import lru_cache
 
 import httpx
 
@@ -25,34 +31,41 @@ ES_TIMESTAMP_FORMAT = "yyyy-MM-dd HH:mm:ss.SSSSSS"
 BULK_DOCS = 5_000
 
 _ts = {"type": "date", "format": ES_TIMESTAMP_FORMAT}
+_investor = {"type": "object", "properties": {
+    "investor_id": {"type": "keyword"}, "country": {"type": "keyword"}, "risk_profile": {"type": "keyword"}}}
+_fund = {"type": "object", "properties": {
+    "fund_id": {"type": "keyword"}, "name": {"type": "keyword"}, "currency": {"type": "keyword"}}}
 
 MAPPINGS = {
     "orders": {
         "order_id": {"type": "keyword"},
-        "investor_id": {"type": "keyword"},
-        "fund_id": {"type": "keyword"},
+        "investor": _investor,
+        "fund": _fund,
         "side": {"type": "keyword"},
         "units": {"type": "double"},
         "amount": {"type": "double"},
         "status": {"type": "keyword"},
+        "status_history": {"type": "object", "properties": {"status": {"type": "keyword"}, "at": _ts}},
         "created_at": _ts,
         "updated_at": _ts,
     },
     "deposits": {
         "deposit_id": {"type": "keyword"},
-        "investor_id": {"type": "keyword"},
+        "investor": _investor,
         "amount": {"type": "double"},
         "created_at": _ts,
         "updated_at": _ts,
     },
     "fund_prices": {
         "price_id": {"type": "keyword"},
-        "fund_id": {"type": "keyword"},
+        "fund": _fund,
         "price_date": {"type": "date", "format": "yyyy-MM-dd"},
         "price": {"type": "double"},
         "updated_at": _ts,
     },
 }
+# Fields holding a nested object or array; both pipelines flatten or split them.
+NESTED = {"orders": ("investor", "fund", "status_history"), "deposits": ("investor",), "fund_prices": ("fund",)}
 INDICES = tuple(MAPPINGS)
 KEYS = {"orders": "order_id", "deposits": "deposit_id", "fund_prices": "price_id"}
 
@@ -67,6 +80,31 @@ def fmt(ts: datetime) -> str:
 
 def fund_ids(volume: Volume) -> list[str]:
     return [f"F{n:02d}" for n in range(1, volume.funds + 1)]
+
+
+COUNTRIES = ("MY", "SG", "ID", "TH", "PH", "VN", "GB", "AE")
+RISK_PROFILES = ("conservative", "balanced", "growth")
+CURRENCIES = ("MYR", "USD", "SGD")
+FUND_THEMES = ("Global Equity", "Asia Income", "Sukuk", "Tech Growth", "Balanced",
+               "Dividend", "Money Market", "ESG Leaders", "Emerging Markets", "Gold")
+
+
+@lru_cache(maxsize=None)
+def _investor(number: int) -> tuple[str, str, str]:
+    rng = random.Random(f"investor-{number}")
+    return f"I{number:06d}", rng.choice(COUNTRIES), rng.choice(RISK_PROFILES)
+
+
+def investor_doc(number: int) -> dict:
+    """The same Investor always has the same country and risk profile."""
+    investor_id, country, risk_profile = _investor(number)
+    return {"investor_id": investor_id, "country": country, "risk_profile": risk_profile}
+
+
+def fund_doc(fund_id: str) -> dict:
+    n = int(fund_id[1:])
+    return {"fund_id": fund_id, "name": f"{FUND_THEMES[(n - 1) % len(FUND_THEMES)]} Fund {n}",
+            "currency": CURRENCIES[(n - 1) % len(CURRENCIES)]}
 
 
 def reset_indices(es: httpx.Client) -> None:
@@ -125,12 +163,13 @@ def history_orders(volume: Volume, prices: dict, start: datetime, rng: random.Ra
         updated = min(created + timedelta(seconds=rng.randint(5, 600)), history_end)
         docs.append({
             "order_id": str(uuid.UUID(int=rng.getrandbits(128))),
-            "investor_id": f"I{rng.randint(1, volume.investors):06d}",
-            "fund_id": fund,
+            "investor": investor_doc(rng.randint(1, volume.investors)),
+            "fund": fund_doc(fund),
             "side": rng.choices(("buy", "sell"), weights=(0.65, 0.35))[0],
             "units": units,
             "amount": round(units * price, 2),
             "status": status,
+            "status_history": [{"status": "pending", "at": fmt(created)}, {"status": status, "at": fmt(updated)}],
             "created_at": fmt(created),
             "updated_at": fmt(updated),
         })
@@ -144,18 +183,20 @@ def launch_orders(volume: Volume, prices: dict, start: datetime) -> list[dict]:
     """One large filled buy per Fund at the start of history, so units held never
     go below zero (Investors cannot sell units nobody holds yet)."""
     docs = []
-    for n, fund in enumerate(fund_ids(volume)):
+    for n, fund_id in enumerate(fund_ids(volume)):
         created = start + timedelta(minutes=1 + n)
+        filled = created + timedelta(seconds=30)
         docs.append({
             "order_id": str(uuid.UUID(int=n + 1)),
-            "investor_id": "I000000",
-            "fund_id": fund,
+            "investor": investor_doc(0),
+            "fund": fund_doc(fund_id),
             "side": "buy",
             "units": float(LAUNCH_UNITS),
-            "amount": round(LAUNCH_UNITS * prices[(fund, created.date())], 2),
+            "amount": round(LAUNCH_UNITS * prices[(fund_id, created.date())], 2),
             "status": "filled",
+            "status_history": [{"status": "pending", "at": fmt(created)}, {"status": "filled", "at": fmt(filled)}],
             "created_at": fmt(created),
-            "updated_at": fmt(created + timedelta(seconds=30)),
+            "updated_at": fmt(filled),
         })
     return docs
 
@@ -167,7 +208,7 @@ def history_deposits(volume: Volume, start: datetime, rng: random.Random, n: int
         created = start + timedelta(seconds=rng.uniform(0, span))
         docs.append({
             "deposit_id": str(uuid.UUID(int=rng.getrandbits(128))),
-            "investor_id": f"I{rng.randint(1, volume.investors):06d}",
+            "investor": investor_doc(rng.randint(1, volume.investors)),
             "amount": round(rng.choice((100, 200, 500, 1000, 2500, 5000)) * rng.uniform(0.9, 1.1), 2),
             "created_at": fmt(created),
             "updated_at": fmt(created),
@@ -185,9 +226,9 @@ def load_history(es: httpx.Client, volume: Volume, seed: int = 7, workers: int =
     written = {}
 
     price_docs = [{
-        "price_id": f"{fund}-{day.isoformat()}", "fund_id": fund, "price_date": day.isoformat(),
+        "price_id": f"{fund_id}-{day.isoformat()}", "fund": fund_doc(fund_id), "price_date": day.isoformat(),
         "price": price, "updated_at": fmt(datetime.combine(day, datetime.min.time()) + timedelta(hours=18)),
-    } for (fund, day), price in prices.items()]
+    } for (fund_id, day), price in prices.items()]
     written["fund_prices"] = sum(bulk(es, "fund_prices", price_docs[i:i + BULK_DOCS])
                                  for i in range(0, len(price_docs), BULK_DOCS))
 
@@ -235,12 +276,13 @@ def run_live(es: httpx.Client, volume: Volume, seconds: float, seed: int = 11,
             units = round(rng.uniform(1, 500), 4)
             order = {
                 "order_id": str(uuid.UUID(int=rng.getrandbits(128))),
-                "investor_id": f"I{rng.randint(1, volume.investors):06d}",
-                "fund_id": rng.choice(funds),
+                "investor": investor_doc(rng.randint(1, volume.investors)),
+                "fund": fund_doc(rng.choice(funds)),
                 "side": rng.choices(("buy", "sell"), weights=(0.65, 0.35))[0],
                 "units": units,
                 "amount": round(units * rng.uniform(0.9, 2.5), 2),
                 "status": "pending",
+                "status_history": [{"status": "pending", "at": fmt(now)}],
                 "created_at": fmt(now),
                 "updated_at": fmt(now),
             }
@@ -251,6 +293,7 @@ def run_live(es: httpx.Client, volume: Volume, seconds: float, seed: int = 11,
         for order in due:
             order["status"] = rng.choices(("filled", "cancelled"), weights=(0.9, 0.1))[0]
             order["updated_at"] = fmt(now)
+            order["status_history"].append({"status": order["status"], "at": fmt(now)})
         if new or due:
             bulk(es, "orders", new + due)
         inserted += len(new)

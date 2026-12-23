@@ -1,24 +1,30 @@
+-- Bronze layer (ADR 0010): each document as it arrived from Elasticsearch, written
+-- by SeaTunnel with no transform. Nested objects and the Status history array are
+-- kept as their raw JSON text. Primary Key tables: a re-copied document replaces
+-- its earlier row (ADR 0005). The Silver layer, in the `platform` database, is
+-- built from these tables by dbt (see the dbt folder).
+CREATE DATABASE IF NOT EXISTS bronze;
 CREATE DATABASE IF NOT EXISTS platform;
 
--- Primary Key tables: a re-copied document replaces its earlier row (ADR 0005).
-CREATE TABLE IF NOT EXISTS platform.orders (
-    order_id     VARCHAR(36)   NOT NULL,
-    investor_id  VARCHAR(16)   NOT NULL,
-    fund_id      VARCHAR(8)    NOT NULL,
-    side         VARCHAR(4)    NOT NULL,
-    units        DECIMAL(18,4) NOT NULL,
-    amount       DECIMAL(18,2) NOT NULL,
-    status       VARCHAR(12)   NOT NULL,
-    created_at   DATETIME      NOT NULL,
-    updated_at   DATETIME      NOT NULL
+CREATE TABLE IF NOT EXISTS bronze.orders (
+    order_id        VARCHAR(36)    NOT NULL,
+    investor        VARCHAR(1024)  NOT NULL,
+    fund            VARCHAR(1024)  NOT NULL,
+    side            VARCHAR(4)     NOT NULL,
+    units           DECIMAL(18,4)  NOT NULL,
+    amount          DECIMAL(18,2)  NOT NULL,
+    status          VARCHAR(12)    NOT NULL,
+    status_history  VARCHAR(65533) NOT NULL,
+    created_at      DATETIME       NOT NULL,
+    updated_at      DATETIME       NOT NULL
 )
 PRIMARY KEY (order_id)
 DISTRIBUTED BY HASH (order_id) BUCKETS 8
 PROPERTIES ("replication_num" = "1");
 
-CREATE TABLE IF NOT EXISTS platform.deposits (
+CREATE TABLE IF NOT EXISTS bronze.deposits (
     deposit_id   VARCHAR(36)   NOT NULL,
-    investor_id  VARCHAR(16)   NOT NULL,
+    investor     VARCHAR(1024) NOT NULL,
     amount       DECIMAL(18,2) NOT NULL,
     created_at   DATETIME      NOT NULL,
     updated_at   DATETIME      NOT NULL
@@ -27,9 +33,9 @@ PRIMARY KEY (deposit_id)
 DISTRIBUTED BY HASH (deposit_id) BUCKETS 4
 PROPERTIES ("replication_num" = "1");
 
-CREATE TABLE IF NOT EXISTS platform.fund_prices (
+CREATE TABLE IF NOT EXISTS bronze.fund_prices (
     price_id     VARCHAR(24)   NOT NULL,
-    fund_id      VARCHAR(8)    NOT NULL,
+    fund         VARCHAR(1024) NOT NULL,
     price_date   DATE          NOT NULL,
     price        DECIMAL(18,4) NOT NULL,
     updated_at   DATETIME      NOT NULL

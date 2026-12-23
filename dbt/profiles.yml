@@ -1,0 +1,10 @@
+pipeline_demo:
+  target: demo
+  outputs:
+    demo:
+      type: starrocks
+      host: "{{ env_var('STARROCKS_HOST', '127.0.0.1') }}"
+      port: 9030
+      username: root
+      password: ""
+      schema: platform

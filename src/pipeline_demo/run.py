@@ -176,8 +176,10 @@ def job_log(job_id: str | None, limit: int = 40) -> list[str]:
 
 
 def table_definitions() -> str:
+    """The Bronze tables as written in the repo, then the Silver tables as dbt built them."""
     text = (stores.REPO_ROOT / "starrocks" / "schema.sql").read_text()
-    return text.split("-- One row per Batch")[0].strip()
+    bronze = text.split("-- One row per Batch")[0].strip()
+    return f"{bronze}\n\n-- Silver layer, as dbt built it\n{stores.silver_definitions()}"
 
 
 def history_present(volume) -> bool:
@@ -218,7 +220,7 @@ def main() -> int:
             print(f"  {generator.load_history(es, volume)}")
         timings["history_load_s"] = round(time.monotonic() - t, 1)
     stores.apply_starrocks_schema()
-    stores.truncate_starrocks(("platform.orders", "platform.deposits", "platform.fund_prices", "pipeline.batches"))
+    stores.reset_starrocks_layers()
     stores.prepare_postgres()
     history_end = generator.utcnow()
 
@@ -357,6 +359,10 @@ def main() -> int:
     }
     if bench:
         recording["benchmark"] = bench
+    # The drill's Late documents are meant to differ between the stores; the
+    # comparison leaves them out and the drill checks account for them.
+    late_ids = tuple(d["order_id"] for d in drill_result.get("late_documents") or [])
+    recording["silver_vs_postgres"] = stores.silver_vs_postgres(late_ids)
     if args.kind == "drill":
         if drill_result.get("late_documents"):
             drill_result["late_documents"] = drill.where_are_they(drill_result["late_documents"])
