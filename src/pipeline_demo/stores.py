@@ -205,14 +205,21 @@ def silver_vs_postgres(exclude_orders: tuple[str, ...] = ()) -> dict:
 SILVER_TABLES = ("platform.orders", "platform.order_status_history", "platform.deposits", "platform.fund_prices")
 
 
+GOLD_VIEWS = ("gold.aum_per_fund_per_day", "gold.order_volume_per_fund_per_hour")
+
+
 def reset_starrocks_layers() -> None:
-    """Empties Bronze and the Batch log, and drops Silver so the first Batch's
-    dbt run builds it from scratch."""
+    """Empties Bronze, drops Gold and Silver so the first Batch's dbt run builds
+    them from scratch, and recreates the Batch log in its current shape."""
     with starrocks() as conn, conn.cursor() as cur:
-        for table in ("bronze.orders", "bronze.deposits", "bronze.fund_prices", "pipeline.batches"):
+        for table in ("bronze.orders", "bronze.deposits", "bronze.fund_prices"):
             cur.execute(f"TRUNCATE TABLE {table}")
+        for view in GOLD_VIEWS:
+            cur.execute(f"DROP MATERIALIZED VIEW IF EXISTS {view}")
         for table in SILVER_TABLES:
             cur.execute(f"DROP TABLE IF EXISTS {table}")
+        cur.execute("DROP TABLE IF EXISTS pipeline.batches")
+    apply_starrocks_schema()
 
 
 def silver_definitions() -> str:
@@ -220,5 +227,9 @@ def silver_definitions() -> str:
         out = []
         for table in SILVER_TABLES:
             cur.execute(f"SHOW CREATE TABLE {table}")
+            out.append(cur.fetchone()[1] + ";")
+        out.append("-- Gold layer, as dbt built it; each Batch refreshes it in place")
+        for view in GOLD_VIEWS:
+            cur.execute(f"SHOW CREATE MATERIALIZED VIEW {view}")
             out.append(cur.fetchone()[1] + ";")
     return "\n\n".join(out)

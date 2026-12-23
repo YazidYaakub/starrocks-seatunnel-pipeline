@@ -297,11 +297,12 @@ def main() -> int:
 
     bench = None
     if args.kind == "run":
-        print("timing the Benchmark questions on StarRocks and Postgres ...")
+        print("timing the Benchmark questions on Silver, Gold and Postgres ...")
         bench = benchmark.run(generator.utcnow())
         for q in bench["questions"]:
             print(f"  {q['id']}: match={q['answers_match']} "
-                  f"starrocks={q.get('starrocks_median_ms')}ms postgres={q.get('postgres_median_ms')}ms")
+                  f"gold={q.get('gold_matches')} silver={q.get('starrocks_median_ms')}ms "
+                  f"gold={q.get('gold_median_ms')}ms postgres={q.get('postgres_median_ms')}ms")
     resource_samples = resources.stop()
 
     counts, duplicates = {}, {}
@@ -319,6 +320,7 @@ def main() -> int:
             "started_at": iso(b["started_at"]), "duration_s": duration, "outcome": b["outcome"],
             "documents_read": b["documents_read"], "documents_written": b["documents_written"],
             "seatunnel_job_id": b["seatunnel_job_id"], "note": b["note"],
+            "steps_s": json.loads(b["steps_s"] or "{}"), "dbt_tests": json.loads(b["dbt_tests"] or "[]"),
             # the same function built the job Airflow submitted for this window
             "job_config": batch.job_config(b["window_start"], b["cutoff"], b["batch_number"]),
             "log_excerpt": job_log(b["seatunnel_job_id"]),

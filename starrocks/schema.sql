@@ -58,7 +58,10 @@ CREATE TABLE IF NOT EXISTS pipeline.batches (
     documents_read     BIGINT        NULL,
     documents_written  BIGINT        NULL,
     seatunnel_job_id   VARCHAR(32)   NULL,
-    note               VARCHAR(1024) NULL
+    note               VARCHAR(1024) NULL,
+    -- seconds per step (bronze, silver, tests, gold) and each dbt test's result, as JSON
+    steps_s            VARCHAR(256)  NULL,
+    dbt_tests          VARCHAR(8192) NULL
 )
 PRIMARY KEY (batch_number)
 DISTRIBUTED BY HASH (batch_number) BUCKETS 1

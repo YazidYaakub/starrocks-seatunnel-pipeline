@@ -146,6 +146,8 @@ button:disabled { cursor: default; opacity: 0.5; }
 #diagram .label.failed rect { stroke: var(--fail); }
 #diagram .wire { fill: none; stroke: rgb(255 255 255 / 0.28); stroke-width: 1; }
 #diagram .wire.live { stroke: rgb(255 255 255 / 0.5); }
+#diagram .wire.reader { stroke-dasharray: 3 4; }
+#diagram .label.reader rect { stroke: var(--rule-strong); }
 #diagram .joint { fill: var(--ink); }
 #diagram .ring { fill: none; stroke: var(--rust); stroke-width: 1; }
 #diagram .ring.inner { stroke: rgb(212 81 44 / 0.35); }
@@ -202,6 +204,7 @@ h2 { margin: 0; font-size: clamp(1.5rem, 2.4vw, 2rem); font-weight: 500; letter-
 .detail { margin-top: 1rem; border: 1px solid var(--rule-strong); border-radius: 3px; background: rgb(11 8 7 / 0.8); }
 .detail-head { margin: 0; padding: 1rem 1.25rem; border-bottom: 1px solid var(--rule); color: var(--muted); }
 .detail-head b { color: var(--ink); font-weight: 500; }
+.detail-head .steps { display: block; margin-top: 0.4rem; font-size: 0.875rem; }
 .tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.5rem 0.75rem 0; border-bottom: 1px solid var(--rule); }
 .tabs button { background: none; border: 0; border-bottom: 1px solid transparent; padding: 0.55rem 0.6rem; font-size: 0.875rem; color: var(--muted); margin-bottom: -1px; }
 .tabs button:hover { color: var(--ink); }
@@ -224,6 +227,7 @@ h2 { margin: 0; font-size: clamp(1.5rem, 2.4vw, 2rem); font-weight: 500; letter-
 .track { height: 6px; background: rgb(255 255 255 / 0.06); border-radius: 3px; overflow: hidden; }
 .track i { display: block; height: 100%; width: var(--w, 0%); background: var(--ink); border-radius: 3px; }
 .lane.pg .track i { background: var(--rose); }
+.lane.gold .track i { background: var(--ember); }
 .lane .ms { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; font-size: 0.875rem; }
 .ghost { margin-top: 2rem; background: none; border: 1px solid var(--rule-strong); border-radius: 999px; padding: 0.5rem 1rem; font-size: 0.875rem; color: var(--muted); min-height: 40px; }
 .ghost:hover { color: var(--ink); border-color: var(--ink); }

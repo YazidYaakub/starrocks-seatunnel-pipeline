@@ -25,7 +25,25 @@
    "cutoff": "2026-12-22 15:02:00",
    "outcome": "succeeded",
    "documents_read": 22600,
-   "documents_written": 22600
+   "documents_written": 22600,
+   "steps_s": {
+    "bronze": 2.1,
+    "silver": 4.3,
+    "tests": 3.0,
+    "gold": 0.8
+   },
+   "dbt_tests": [
+    {
+     "test": "unique_orders_order_id",
+     "status": "pass",
+     "failures": 0
+    },
+    {
+     "test": "status_history_ends_in_current_status",
+     "status": "pass",
+     "failures": 0
+    }
+   ]
   },
   {
    "number": 2,
@@ -33,7 +51,11 @@
    "cutoff": "2026-12-22 15:03:00",
    "outcome": "failed",
    "documents_read": null,
-   "documents_written": null
+   "documents_written": null,
+   "steps_s": {
+    "bronze": 1.2
+   },
+   "dbt_tests": []
   },
   {
    "number": 3,
@@ -41,7 +63,25 @@
    "cutoff": "2026-12-22 15:04:00",
    "outcome": "succeeded",
    "documents_read": 2600,
-   "documents_written": 2600
+   "documents_written": 2600,
+   "steps_s": {
+    "bronze": 2.1,
+    "silver": 4.3,
+    "tests": 3.0,
+    "gold": 0.8
+   },
+   "dbt_tests": [
+    {
+     "test": "unique_orders_order_id",
+     "status": "pass",
+     "failures": 0
+    },
+    {
+     "test": "status_history_ends_in_current_status",
+     "status": "pass",
+     "failures": 0
+    }
+   ]
   },
   {
    "number": 4,
@@ -49,7 +89,25 @@
    "cutoff": "2026-12-22 15:05:00",
    "outcome": "succeeded",
    "documents_read": 3400,
-   "documents_written": 3400
+   "documents_written": 3400,
+   "steps_s": {
+    "bronze": 2.1,
+    "silver": 4.3,
+    "tests": 3.0,
+    "gold": 0.8
+   },
+   "dbt_tests": [
+    {
+     "test": "unique_orders_order_id",
+     "status": "pass",
+     "failures": 0
+    },
+    {
+     "test": "status_history_ends_in_current_status",
+     "status": "pass",
+     "failures": 0
+    }
+   ]
   }
  ],
  "counts": {
@@ -145,13 +203,33 @@
     "id": "aum_per_fund_per_day",
     "answers_match": true,
     "starrocks_median_ms": 80.1,
-    "postgres_median_ms": 900.2
+    "postgres_median_ms": 900.2,
+    "gold_matches": true,
+    "answer_sha256": {},
+    "gold_ms": [
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "gold_median_ms": 3.0
    },
    {
     "id": "order_volume_per_fund_per_hour_30d",
     "answers_match": true,
     "starrocks_median_ms": 40.0,
-    "postgres_median_ms": 300.5
+    "postgres_median_ms": 300.5,
+    "gold_matches": true,
+    "answer_sha256": {},
+    "gold_ms": [
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "gold_median_ms": 3.0
    }
   ]
  },

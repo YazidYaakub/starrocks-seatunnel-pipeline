@@ -1,8 +1,10 @@
-"""Times the two Benchmark questions on StarRocks and on Postgres.
+"""Times the two Benchmark questions three ways: SQL on the Silver layer, the
+Gold layer's precomputed answer (both in StarRocks), and SQL on Postgres.
 
-Both stores must hold the same data first. Each question runs once on each
-store and the answers are compared row by row; only if they match is it timed
-(one warm-up, then RUNS timed runs; the median is reported).
+Both stores must hold the same data first. Each question runs once each way
+and the answers are compared row by row; only if all three match is it timed
+(one warm-up, then RUNS timed runs; the median is reported). The `starrocks`
+fields are the Silver SQL timings.
 """
 
 from __future__ import annotations
@@ -42,6 +44,15 @@ WHERE created_at >= %(start)s AND created_at < %(end)s
 GROUP BY fund_id, date_trunc('hour', created_at)
 ORDER BY fund_id, hour
 """
+
+# The same questions read from the Gold layer, which dbt keeps answered.
+GOLD = {
+    "aum_per_fund_per_day":
+        "SELECT fund_id, price_date, aum FROM gold.aum_per_fund_per_day ORDER BY fund_id, price_date",
+    "order_volume_per_fund_per_hour_30d":
+        "SELECT fund_id, hour, orders, value FROM gold.order_volume_per_fund_per_hour "
+        "WHERE hour >= %(start)s AND hour < %(end)s ORDER BY fund_id, hour",
+}
 
 QUESTIONS = {
     "aum_per_fund_per_day": ("Assets under management per Fund per day", AUM),
@@ -103,25 +114,36 @@ def _time(run, sql: str, params: dict) -> list[float]:
 
 
 def run(reference: datetime) -> dict:
+    # whole hours, so the hourly Gold answer covers exactly the same Orders
+    reference = reference.replace(minute=0, second=0, microsecond=0)
     params = {"start": reference - timedelta(days=30), "end": reference}
     results = []
     for qid, (title, sql) in QUESTIONS.items():
         p = params if "%(start)s" in sql else {}
+        gold_sql = GOLD[qid]
+        gp = params if "%(start)s" in gold_sql else {}
         sr, pg = _answer(_starrocks(sql, p)), _answer(_postgres(sql, p))
-        diff = _same(sr, pg)
+        gold = _answer(_starrocks(gold_sql, gp))
+        diff, gold_diff = _same(sr, pg), _same(sr, gold)
         match = diff is None
         entry = {
             "id": qid, "title": title, "rows": len(sr), "answers_match": match,
+            "gold_matches": gold_diff is None,
             "answer_sha256": {"starrocks": hashlib.sha256(repr(sr).encode()).hexdigest(),
-                              "postgres": hashlib.sha256(repr(pg).encode()).hexdigest()},
+                              "postgres": hashlib.sha256(repr(pg).encode()).hexdigest(),
+                              "gold": hashlib.sha256(repr(gold).encode()).hexdigest()},
         }
-        if match:
+        if match and gold_diff is None:
             entry["starrocks_ms"] = _time(_starrocks, sql, p)
+            entry["gold_ms"] = _time(_starrocks, gold_sql, gp)
             entry["postgres_ms"] = _time(_postgres, sql, p)
-            entry["starrocks_median_ms"] = statistics.median(entry["starrocks_ms"])
-            entry["postgres_median_ms"] = statistics.median(entry["postgres_ms"])
-        else:
+            for way in ("starrocks", "gold", "postgres"):
+                entry[f"{way}_median_ms"] = statistics.median(entry[f"{way}_ms"])
+        if not match:
             entry["first_difference"] = {"row": diff, "starrocks": sr[diff:diff + 1], "postgres": pg[diff:diff + 1]}
+        if gold_diff is not None:
+            entry["first_gold_difference"] = {"row": gold_diff, "silver": sr[gold_diff:gold_diff + 1],
+                                              "gold": gold[gold_diff:gold_diff + 1]}
         results.append(entry)
     return {"reference_time": reference.isoformat(sep=" "), "timed_runs": RUNS,
             "tolerance": str(TOLERANCE),

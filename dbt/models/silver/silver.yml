@@ -1,0 +1,44 @@
+version: 2
+# Run after every Batch's Silver build; any failure fails the Batch.
+models:
+  - name: orders
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+      - name: investor_id
+        tests: [not_null]
+      - name: fund_id
+        tests: [not_null]
+      - name: status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [pending, filled, cancelled]
+      - name: updated_at
+        tests: [not_null]
+  - name: order_status_history
+    columns:
+      - name: order_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('orders')
+                field: order_id
+      - name: status
+        tests: [not_null]
+      - name: at
+        tests: [not_null]
+  - name: deposits
+    columns:
+      - name: deposit_id
+        tests: [unique, not_null]
+      - name: investor_id
+        tests: [not_null]
+  - name: fund_prices
+    columns:
+      - name: price_id
+        tests: [unique, not_null]
+      - name: fund_id
+        tests: [not_null]

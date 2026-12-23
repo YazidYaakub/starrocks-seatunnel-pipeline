@@ -208,3 +208,41 @@ def test_comparison_may_only_leave_out_the_drills_late_documents():
 
 def test_version_1_is_still_accepted_until_the_re_record():
     assert check(INCREMENTAL) == []
+
+
+# --- dbt tests per Batch (ticket 03), Gold layer (ticket 04) ------------------
+
+def _first_succeeded(r):
+    return next(b for b in r["batches"] if b["outcome"] == "succeeded")
+
+
+def test_batch_that_succeeded_with_a_failing_dbt_test_fails():
+    def fail_a_test(r):
+        _first_succeeded(r)["dbt_tests"][0]["status"] = "fail"
+    failures = mutated_v2(fail_a_test)
+    assert any("dbt tests did not pass: unique_orders_order_id" in f for f in failures)
+
+
+def test_batch_that_succeeded_without_dbt_test_results_fails():
+    failures = mutated_v2(lambda r: _first_succeeded(r).update(dbt_tests=[]))
+    assert any("no dbt test results" in f for f in failures)
+
+
+def test_failed_batch_needs_no_dbt_test_results():
+    assert any(b["outcome"] == "failed" and not b["dbt_tests"] for b in DRILL_V2["batches"])
+    assert check(DRILL_V2) == []
+
+
+def test_batch_without_step_durations_fails():
+    failures = mutated_v2(lambda r: _first_succeeded(r)["steps_s"].pop("gold"))
+    assert any("step durations missing for gold" in f for f in failures)
+
+
+def test_gold_answer_differing_from_silver_fails():
+    failures = mutated_v2(lambda r: r["benchmark"]["questions"][0].update(gold_matches=False))
+    assert any("Gold answer differs" in f for f in failures)
+
+
+def test_gold_timing_missing_fails():
+    failures = mutated_v2(lambda r: r["benchmark"]["questions"][1].pop("gold_median_ms"))
+    assert any("Gold timing missing" in f for f in failures)

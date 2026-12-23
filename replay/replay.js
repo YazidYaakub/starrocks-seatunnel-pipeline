@@ -78,13 +78,17 @@ function buildModel(r) {
         text: `Batch ${b.number} crashed. The drill stopped its SeaTunnel job before it read anything; Airflow marked it failed.` });
     } else if (b.number === 1) {
       events.push({ s: b.arrive, batch: 1,
-        text: `Batch 1 copied the whole history into StarRocks: ${fmt(b.documents_written)} documents in ${duration(b.dur)}.` });
+        text: r.schema_version >= 2
+          ? `Batch 1 copied the whole history into Bronze, ${fmt(b.documents_written)} documents; dbt built Silver, its tests passed and Gold was refreshed, ${duration(b.dur)} in all.`
+          : `Batch 1 copied the whole history into StarRocks: ${fmt(b.documents_written)} documents in ${duration(b.dur)}.` });
     } else if (failedNumbers.has(b.number - 1)) {
       events.push({ s: b.arrive, batch: b.number,
         text: `Batch ${b.number} started from the crashed Batch's window at ${clockOf(parseTime(b.window_start))} and copied ${fmt(b.documents_written)} documents. Nothing was lost.` });
     } else {
       events.push({ s: b.arrive, batch: b.number,
-        text: `Batch ${b.number} copied ${fmt(b.documents_written)} documents into StarRocks in ${duration(b.dur)}.` });
+        text: r.schema_version >= 2
+          ? `Batch ${b.number} copied ${fmt(b.documents_written)} documents into Bronze, then Silver, its tests and Gold, in ${duration(b.dur)}.`
+          : `Batch ${b.number} copied ${fmt(b.documents_written)} documents into StarRocks in ${duration(b.dur)}.` });
     }
   }
   for (const l of legacy) {
@@ -116,12 +120,52 @@ function endText(r) {
 
 // ---------------------------------------------------------------- diagram
 
+// Where each station sits. A station is a node on a branch: `num` shows the
+// documents copied so far and `fresh` how far behind the newest Order is (each
+// names its pipeline's counter, sr or pg), and `step` the Batch
+// step that ends there. Version 1 Recordings (made before the Bronze, Silver
+// and Gold layers) keep the two-store diagram they were recorded with.
 const LAYOUTS = {
-  wide: { vb: [760, 500], src: [80, 250], hub: [280, 250], st: [480, 140], sr: [668, 140], cron: [480, 360], pg: [668, 360],
-          ring: 118, numDy: 44, below: true },
-  tall: { vb: [360, 620], src: [180, 44], hub: [180, 196], st: [92, 360], sr: [92, 486], cron: [268, 360], pg: [268, 486],
-          ring: 92, numDy: 40, below: true },
+  v1: {
+    wide: { vb: [760, 500], src: [80, 250], hub: [280, 250], ring: 118, crash: "st",
+      modern: [{ k: "st", at: [480, 140], name: "SeaTunnel · every minute", cls: "seatunnel" },
+               { k: "sr", at: [668, 140], name: "StarRocks", num: "sr", fresh: "sr" }],
+      legacy: [{ k: "cron", at: [480, 360], name: "Python cron · every 5 min", dy: 24 },
+               { k: "pg", at: [668, 360], name: "Postgres", num: "pg", fresh: "pg" }] },
+    tall: { vb: [360, 620], src: [180, 44], hub: [180, 196], ring: 92, crash: "st",
+      modern: [{ k: "st", at: [92, 360], name: "SeaTunnel\nevery minute", cls: "seatunnel" },
+               { k: "sr", at: [92, 486], name: "StarRocks", num: "sr", fresh: "sr" }],
+      legacy: [{ k: "cron", at: [268, 360], name: "Python cron\nevery 5 min", dy: -26 },
+               { k: "pg", at: [268, 486], name: "Postgres", num: "pg", fresh: "pg" }] },
+  },
+  v2: {
+    wide: { vb: [800, 500], src: [64, 250], hub: [200, 250], ring: 96, crash: "st",
+      modern: [{ k: "st", at: [320, 120], name: "SeaTunnel", sub: "every minute", cls: "seatunnel" },
+               { k: "bronze", at: [405, 120], name: "Bronze", num: "sr", step: "bronze" },
+               { k: "dbt", at: [490, 120], name: "dbt", sub: "+ tests" },
+               { k: "silver", at: [575, 120], name: "Silver", fresh: "sr", step: "silver" },
+               { k: "gold", at: [660, 120], name: "Gold", step: "gold" },
+               { k: "superset", at: [745, 120], name: "Superset", reader: true }],
+      legacy: [{ k: "cron", at: [320, 380], name: "Python cron", sub: "every 5 min · flatten + split" },
+               { k: "pg", at: [575, 380], name: "Postgres", num: "pg", fresh: "pg" },
+               { k: "metabase", at: [745, 380], name: "Metabase", reader: true }] },
+    tall: { vb: [360, 800], src: [180, 44], hub: [180, 190], ring: 88, crash: "st",
+      modern: [{ k: "st", at: [92, 330], name: "SeaTunnel", sub: "every minute", cls: "seatunnel" },
+               { k: "bronze", at: [92, 420], name: "Bronze", num: "sr", step: "bronze" },
+               { k: "dbt", at: [92, 520], name: "dbt", sub: "+ tests" },
+               { k: "silver", at: [92, 600], name: "Silver", fresh: "sr", step: "silver" },
+               { k: "gold", at: [92, 680], name: "Gold", step: "gold" },
+               { k: "superset", at: [92, 760], name: "Superset", reader: true }],
+      legacy: [{ k: "cron", at: [268, 330], name: "Python cron", sub: "every 5 min\nflatten + split", subDy: 30 },
+               { k: "pg", at: [268, 470], name: "Postgres", num: "pg", fresh: "pg" },
+               { k: "metabase", at: [268, 640], name: "Metabase", reader: true }] },
+  },
 };
+const TITLES = {
+  v1: "Live Orders flow into Elasticsearch. The Modern pipeline copies them with SeaTunnel into StarRocks every minute; the Legacy pipeline copies them with a Python cron job into Postgres every 5 minutes.",
+  v2: "Live Orders flow into Elasticsearch. The Modern pipeline copies them every minute with SeaTunnel into the Bronze layer in StarRocks, then dbt builds and tests the Silver layer and refreshes the Gold layer, which Superset reads. The Legacy pipeline copies them every 5 minutes with a Python cron job that flattens them into Postgres, which Metabase reads.",
+};
+const layered = () => rec?.schema_version >= 2;
 let L = null;
 let refs = {};
 
@@ -142,7 +186,10 @@ function label(parent, x, y, text, cls = "") {
 function drawDiagram() {
   const root = $("diagram");
   [...root.childNodes].forEach((n) => { if (n.nodeName !== "title") n.remove(); });
-  L = narrow.matches ? LAYOUTS.tall : LAYOUTS.wide;
+  const set = layered() ? LAYOUTS.v2 : LAYOUTS.v1;
+  $("diagram-title").textContent = layered() ? TITLES.v2 : TITLES.v1;
+  L = narrow.matches ? set.tall : set.wide;
+  const tall = L === set.tall;
   root.setAttribute("viewBox", `0 0 ${L.vb[0]} ${L.vb[1]}`);
   const g = svg("g", {}, root);
   const [hx, hy] = L.hub;
@@ -151,38 +198,83 @@ function drawDiagram() {
   svg("circle", { class: "ring inner", cx: hx, cy: hy, r: L.ring * 0.58 }, g);
 
   const wire = (pts, cls = "wire") => svg("polyline", { class: cls, points: pts.map((p) => p.join(",")).join(" ") }, g);
-  refs.feed = wire([L.src, L.hub]);
-  refs.modern = wire([L.hub, L.st, L.sr]);
-  refs.legacyWire = wire([L.hub, L.cron, L.pg]);
-  for (const p of [L.src, L.st, L.sr, L.cron, L.pg]) svg("circle", { class: "joint", cx: p[0], cy: p[1], r: 3 }, g);
+  wire([L.src, L.hub]);
+  const flows = (branch) => branch.filter((st) => !st.reader).map((st) => st.at);
+  const reads = (branch) => branch.filter((st) => st.reader);
+  for (const branch of [L.modern, L.legacy]) {
+    wire([L.hub, ...flows(branch)]);
+    for (const st of reads(branch)) wire([flows(branch).at(-1), st.at], "wire reader");
+  }
+  for (const p of [L.src, ...L.modern.map((st) => st.at), ...L.legacy.map((st) => st.at)]) {
+    svg("circle", { class: "joint", cx: p[0], cy: p[1], r: 3 }, g);
+  }
 
   // Elasticsearch: a wireframe cube at the hub
   const c = 26, h = c * 0.58;
   svg("path", { class: "cube", d: `M${hx},${hy - c} L${hx + c},${hy - h} L${hx + c},${hy + h} L${hx},${hy + c} L${hx - c},${hy + h} L${hx - c},${hy - h} Z` }, g);
   svg("path", { class: "cube-in", d: `M${hx - c},${hy - h} L${hx},${hy} L${hx + c},${hy - h} M${hx},${hy} L${hx},${hy + c}` }, g);
 
-  const tall = L === LAYOUTS.tall;
   label(g, L.src[0], L.src[1] + (tall ? -22 : 26), "Live Orders", "");
   label(g, L.src[0] + (tall ? 78 : 0), L.src[1] + (tall ? 0 : 48), `${rec.volume?.live_orders_per_second ?? 20} per second`, "sub");
   label(g, hx, hy + c + 20, "Elasticsearch");
-  label(g, L.st[0], L.st[1] - 22, tall ? "SeaTunnel\nevery minute" : "SeaTunnel · every minute", "seatunnel");
-  label(g, L.cron[0], L.cron[1] + (tall ? -26 : 24), tall ? "Python cron\nevery 5 min" : "Python cron · every 5 min");
+
+  refs.counters = {};
+  for (const st of [...L.modern, ...L.legacy]) {
+    const [x, y] = st.at;
+    label(g, x, y + (st.dy ?? -22), st.name, [st.cls, st.reader ? "reader" : ""].filter(Boolean).join(" "));
+    if (st.sub) label(g, x, y + (st.subDy ?? 22), st.sub, "sub");
+    let below = y + 26;
+    if (st.num) {
+      const num = svg("text", { class: "num", x, y: below, "text-anchor": "middle" }, g);
+      svg("text", { class: "cap", x, y: below + 18, "text-anchor": "middle" }, g).textContent = "documents copied";
+      (refs.counters[st.num] ??= {}).num = num;
+      below += 38;
+    }
+    if (st.fresh) {
+      const fresh = svg("text", { class: "fresh", x, y: below, "text-anchor": "middle" }, g);
+      (refs.counters[st.fresh] ??= {}).fresh = fresh;
+    }
+  }
   refs.stLabel = g.querySelector(".label.seatunnel");
 
-  const store = (p, name) => {
-    label(g, p[0], p[1] - 22, name);
-    const num = svg("text", { class: "num", x: p[0], y: p[1] + 26, "text-anchor": "middle" }, g);
-    const cap = svg("text", { class: "cap", x: p[0], y: p[1] + 44, "text-anchor": "middle" }, g);
-    cap.textContent = "documents copied";
-    const fresh = svg("text", { class: "fresh", x: p[0], y: p[1] + 64, "text-anchor": "middle" }, g);
-    return { num, fresh };
-  };
-  refs.sr = store(L.sr, "StarRocks");
-  refs.pg = store(L.pg, "Postgres");
+  // the paths packets travel, and how far along each path each Batch step ends
+  refs.modernPts = [L.hub, ...flows(L.modern)];
+  refs.legacyPts = [L.hub, ...flows(L.legacy)];
+  const lengths = cumulative(refs.modernPts);
+  refs.marks = L.modern.filter((st) => !st.reader).map((st, i) => ({ step: st.step, at: lengths[i + 1] / lengths.at(-1) }));
+  refs.crashAt = refs.marks[L.modern.findIndex((st) => st.k === L.crash)].at;
+  const crash = L.modern.find((st) => st.k === L.crash);
   refs.packets = svg("g", {}, root);
-  refs.stopped = svg("text", { class: "stopped", x: L.st[0], y: L.st[1] + 22, "text-anchor": "middle" }, root);
+  refs.stopped = svg("text", { class: "stopped", x: crash.at[0], y: crash.at[1] + (crash.sub ? 46 : 22), "text-anchor": "middle" }, root);
   refs.shown = {};
   render(true);
+}
+
+function cumulative(points) {
+  const out = [0];
+  for (let i = 1; i < points.length; i++) {
+    out.push(out[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
+  }
+  return out;
+}
+
+// How far along the Modern path a Batch's packet is, a fraction u of the way
+// through its trip. With recorded step times it spends each step's share of
+// the trip between the stations where that step starts and ends.
+function modernProgress(b, u) {
+  const steps = b.steps_s;
+  const marks = refs.marks.filter((m) => m.step);
+  if (!steps || !marks.length) return u;
+  const share = { bronze: steps.bronze ?? 0, silver: (steps.silver ?? 0) + (steps.tests ?? 0), gold: steps.gold ?? 0 };
+  const parts = marks.map((m) => Math.max(share[m.step] ?? 0, 0.12 * b.dur));
+  const total = parts.reduce((x, y) => x + y, 0);
+  let t0 = 0, p0 = 0;
+  for (let i = 0; i < marks.length; i++) {
+    const t1 = t0 + parts[i] / total;
+    if (u <= t1 || i === marks.length - 1) return p0 + (marks[i].at - p0) * Math.min(1, (u - t0) / (t1 - t0));
+    t0 = t1; p0 = marks[i].at;
+  }
+  return u;
 }
 
 function along(points, p) {
@@ -219,25 +311,25 @@ function render(force = false) {
   // counters change when a packet lands
   const srDocs = m.batches.filter((b) => !b.failed && b.arrive <= t).reduce((a, b) => a + b.documents_written, 0);
   const pgDocs = m.legacy.filter((l) => l.outcome === "succeeded" && l.arrive <= t).reduce((a, l) => a + l.documents_copied, 0);
-  setText(refs.sr.num, "srn", fmt(srDocs));
-  setText(refs.pg.num, "pgn", fmt(pgDocs));
+  setText(refs.counters.sr.num, "srn", fmt(srDocs));
+  setText(refs.counters.pg.num, "pgn", fmt(pgDocs));
   const f = [...m.fresh].reverse().find((x) => x.s <= t);
-  setText(refs.sr.fresh, "srf", f?.sr != null ? `${Math.round(f.sr)} s behind` : "");
-  setText(refs.pg.fresh, "pgf", f?.pg != null ? `${Math.round(f.pg)} s behind` : "");
+  setText(refs.counters.sr.fresh, "srf", f?.sr != null ? `${Math.round(f.sr)} s behind` : "");
+  setText(refs.counters.pg.fresh, "pgf", f?.pg != null ? `${Math.round(f.pg)} s behind` : "");
 
   // packets
   const frag = document.createDocumentFragment();
   const dot = (pt, cls, r = 4) => frag.append(svg("circle", { class: "packet " + cls, cx: pt[0].toFixed(1), cy: pt[1].toFixed(1), r }));
-  const modernPts = [L.hub, L.st, L.sr], legacyPts = [L.hub, L.cron, L.pg];
+  const modernPts = refs.modernPts, legacyPts = refs.legacyPts;
   let crashed = null;
   for (const b of m.batches) {
     if (b.failed) {
       const next = m.batches.find((x) => x.s > b.s);
       if (t >= b.s && (!next || t < next.s)) crashed = b;
-      if (animate && t >= b.s && t < b.arrive) dot(along(modernPts, ((t - b.s) / (b.arrive - b.s)) * 0.5), "failed");
-      else if (t >= b.arrive && crashed === b) dot(along(modernPts, 0.5), "failed");
+      if (animate && t >= b.s && t < b.arrive) dot(along(modernPts, ((t - b.s) / (b.arrive - b.s)) * refs.crashAt), "failed");
+      else if (t >= b.arrive && crashed === b) dot(along(modernPts, refs.crashAt), "failed");
     } else if (animate && t >= b.s && t < b.arrive) {
-      dot(along(modernPts, (t - b.s) / (b.arrive - b.s)), "", b.number === 1 ? 6 : 4);
+      dot(along(modernPts, modernProgress(b, (t - b.s) / (b.arrive - b.s))), "", b.number === 1 ? 6 : 4);
     }
   }
   for (const l of m.legacy) {
@@ -315,9 +407,11 @@ function renderIntro(r) {
   const pg = median(r.freshness?.map((f) => f.postgres_freshness_s) || []);
   $("lede").textContent = r.drill
     ? `A recorded Failure drill: one SeaTunnel Batch crashed on purpose and two Late documents written behind the Cutoff, while a Python cron job copies the same Orders into Postgres.`
-    : `A recorded Run: ${fmt(r.volume?.orders)} synthetic Orders in Elasticsearch, copied by a Python cron job into Postgres and by SeaTunnel Batches into StarRocks, side by side.`;
+    : r.schema_version >= 2
+      ? `A recorded Run: ${fmt(r.volume?.orders)} synthetic nested Orders in Elasticsearch. A Python cron job flattens them into Postgres; SeaTunnel Batches land them in StarRocks, where dbt builds and tests the Silver and Gold layers.`
+      : `A recorded Run: ${fmt(r.volume?.orders)} synthetic Orders in Elasticsearch, copied by a Python cron job into Postgres and by SeaTunnel Batches into StarRocks, side by side.`;
   $("result").innerHTML = sr != null && pg != null
-    ? `While live Orders arrived, the newest one was typically <b>${Math.round(sr)}</b>&#8239;s old in StarRocks and <b class="slow">${Math.round(pg)}</b>&#8239;s old in Postgres.`
+    ? `While live Orders arrived, the newest one was typically <b>${Math.round(sr)}</b>&#8239;s old in ${r.schema_version >= 2 ? "the Silver layer" : "StarRocks"} and <b class="slow">${Math.round(pg)}</b>&#8239;s old in Postgres.`
     : "This Recording has no Freshness samples.";
 }
 
@@ -383,6 +477,15 @@ async function openBatch(n) {
     ` read Orders, Deposits and Fund prices updated from ${from} up to the Cutoff ${clockOf(parseTime(b.cutoff))} UTC. `,
     b.failed ? `It crashed: ${b.note || "the job was stopped"}.` : `It copied ${fmt(b.documents_written)} documents in ${duration(b.dur)}.`,
     b.seatunnel_job_id ? ` SeaTunnel job ${b.seatunnel_job_id}.` : "");
+  const steps = b.steps_s || {};
+  if (Object.keys(steps).length) {
+    const names = { bronze: "Bronze (SeaTunnel)", silver: "Silver (dbt)", tests: "dbt tests", gold: "Gold refresh" };
+    const tests = b.dbt_tests || [];
+    const passed = tests.filter((x) => x.status === "pass").length;
+    $("detail-head").append(el("span", { class: "steps" },
+      Object.entries(names).filter(([k]) => steps[k] != null).map(([k, n]) => `${n} ${duration(steps[k])}`).join(" · ") +
+      (tests.length ? `. ${passed} of ${tests.length} dbt tests passed.` : ".")));
+  }
   const log = $("pane-log"), job = $("pane-job"), ddl = $("pane-ddl");
   if (b.log_excerpt?.length) showLog(log, b.log_excerpt);
   else none(log, "This Recording was made before log lines were captured. The next recorded Run includes them.");
@@ -406,18 +509,23 @@ function renderBench(r) {
   const section = $("bench-title").closest("section");
   if (!r.benchmark) { section.hidden = true; return; }
   section.hidden = false;
-  $("bench-note").textContent = `Asked of StarRocks and of Postgres over the same data, after the Run. Answers matched row for row. Median of ${r.benchmark.timed_runs} timed runs; the bars fill in the measured time.`;
+  const three = r.benchmark.questions.some((q) => q.gold_median_ms != null);
+  $("bench-title").textContent = three ? "Same question, three ways" : "Same question, both stores";
+  $("bench-note").textContent = three
+    ? `Asked after the Run, over the same data: as SQL on StarRocks' Silver layer, from the Gold layer dbt keeps answered, and as SQL on Postgres. All three answers matched row for row. Median of ${r.benchmark.timed_runs} timed runs; the bars fill in the measured time.`
+    : `Asked of StarRocks and of Postgres over the same data, after the Run. Answers matched row for row. Median of ${r.benchmark.timed_runs} timed runs; the bars fill in the measured time.`;
   $("race").replaceChildren(...r.benchmark.questions.map((q) => {
-    const most = Math.max(q.starrocks_median_ms, q.postgres_median_ms);
+    const most = Math.max(q.starrocks_median_ms, q.postgres_median_ms, q.gold_median_ms ?? 0);
     const lane = (name, cls, ms) => el("div", { class: "lane " + cls },
       el("span", {}, name),
       el("div", { class: "track" }, el("i", { "data-ms": ms, "data-w": (ms / most) * 100 })),
       el("span", { class: "ms" }, `${fmt(Math.round(ms))} ms`));
     return el("div", { class: "q" },
       el("h3", {}, q.title || q.id),
-      el("p", {}, `${fmt(q.rows)} rows in the answer${q.answers_match ? ", identical in both stores" : ", answers differ"}.`),
-      lane("StarRocks", "sr", q.starrocks_median_ms),
-      lane("Postgres", "pg", q.postgres_median_ms));
+      el("p", {}, `${fmt(q.rows)} rows in the answer${q.answers_match ? (three ? ", identical all three ways" : ", identical in both stores") : ", answers differ"}.`),
+      ...(three
+        ? [lane("Silver SQL", "sr", q.starrocks_median_ms), lane("Gold", "gold", q.gold_median_ms), lane("Postgres", "pg", q.postgres_median_ms)]
+        : [lane("StarRocks", "sr", q.starrocks_median_ms), lane("Postgres", "pg", q.postgres_median_ms)]));
   }));
   race(false);
 }
@@ -456,7 +564,7 @@ function renderDrill(r) {
 
 function renderEnd(r) {
   const stores = ["elasticsearch", "starrocks", "postgres"];
-  const names = { elasticsearch: "Elasticsearch", starrocks: "StarRocks", postgres: "Postgres" };
+  const names = { elasticsearch: "Elasticsearch", starrocks: r.schema_version >= 2 ? "StarRocks Silver" : "StarRocks", postgres: "Postgres" };
   const idx = { orders: "Orders", deposits: "Deposits", fund_prices: "Fund prices" };
   const cell = (index, s) => {
     const v = r.counts[index][s];

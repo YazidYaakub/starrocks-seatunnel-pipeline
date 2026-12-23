@@ -5,6 +5,7 @@ name: pipeline_demo
 version: "1.0"
 profile: pipeline_demo
 model-paths: ["models"]
+test-paths: ["tests"]
 target-path: target
 vars:
   window_start: "1970-01-01 00:00:00"
@@ -14,3 +15,9 @@ models:
     silver:
       +materialized: incremental
       +incremental_strategy: merge
+    # Gold is created once; each Batch then refreshes it in place with a
+    # synchronous StarRocks refresh (a dbt run would drop and recreate it).
+    gold:
+      +schema: gold
+      +materialized: materialized_view
+      +refresh_method: MANUAL
