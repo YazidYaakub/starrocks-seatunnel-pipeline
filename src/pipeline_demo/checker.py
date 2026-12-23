@@ -188,7 +188,7 @@ def _check_dashboards(recording: dict, failures: list[str]) -> None:
     if not questions:
         return
     tools = recording.get("dashboards") or {}
-    for tool in ("superset",):
+    for tool in ("superset", "metabase"):
         d = tools.get(tool)
         if not d:
             failures.append(f"no {tool.capitalize()} Dashboard load times recorded")

@@ -27,7 +27,7 @@ import time
 from pathlib import Path
 from datetime import datetime
 
-from pipeline_demo import batch, benchmark, checker, drill, generator, legacy, stores, superset
+from pipeline_demo import batch, benchmark, checker, drill, generator, legacy, metabase, stores, superset
 from pipeline_demo.volume import VOLUMES
 
 VERSIONS = {"seatunnel": "3.1.0", "starrocks": "4.2.1", "elasticsearch": "8.19.26", "airflow": "3.4.1",
@@ -205,7 +205,7 @@ def main() -> int:
 
     print("starting the stack ...")
     compose("up", "-d", "--build", "--wait", "elasticsearch", "starrocks", "seatunnel-server", "postgres", "airflow",
-            "superset")
+            "superset", "metabase")
     stores.wait_until_ready()
     airflow("dags", "pause", DAG)
     compose("stop", "legacy")
@@ -301,6 +301,9 @@ def main() -> int:
     print("building the Superset dashboard on the Gold layer ...")
     superset.wait_until_ready()
     built = superset.build(reference)
+    print("building the Metabase dashboard on Postgres ...")
+    metabase.wait_until_ready()
+    built_mb = metabase.build(reference)
     bench, dashboards = None, None
     if args.kind == "run":
         print("timing the Benchmark questions on Silver, Gold and Postgres ...")
@@ -311,8 +314,11 @@ def main() -> int:
                   f"gold={q.get('gold_median_ms')}ms postgres={q.get('postgres_median_ms')}ms")
         print("timing the Superset dashboard on Gold, cache off ...")
         dashboards = {"superset": superset.measure(built, out.with_name(f"{out.stem}-superset.jpg"))}
-        for ch in dashboards["superset"]["charts"]:
-            print(f"  {ch['id']}: {ch['median_ms']}ms, {ch['rows']} rows")
+        print("timing the Metabase dashboard on Postgres, cache off ...")
+        dashboards["metabase"] = metabase.measure(built_mb, out.with_name(f"{out.stem}-metabase.jpg"))
+        for tool, d in dashboards.items():
+            for ch in d["charts"]:
+                print(f"  {tool} {ch['id']}: {ch['median_ms']}ms, {ch['rows']} rows")
     resource_samples = resources.stop()
 
     counts, duplicates = {}, {}

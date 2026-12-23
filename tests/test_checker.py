@@ -267,3 +267,8 @@ def test_run_without_dashboard_image_fails():
 
 def test_drill_needs_no_dashboard_times():
     assert "dashboards" not in DRILL_V2 and check(DRILL_V2) == []
+
+
+def test_run_without_metabase_load_times_fails():
+    failures = mutated_v2(lambda r: r["dashboards"].pop("metabase"))
+    assert "no Metabase Dashboard load times recorded" in failures
