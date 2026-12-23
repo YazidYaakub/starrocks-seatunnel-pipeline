@@ -150,6 +150,28 @@ services:
       starrocks:
         condition: service_healthy
 
+  # Metabase on Postgres, the Legacy side's dashboard tool, as in the original
+  # setup; each Run builds its dashboard and times it. Its own settings live in
+  # an H2 file inside the container.
+  metabase:
+    image: metabase/metabase:v0.66.3
+    restart: unless-stopped
+    environment:
+      JAVA_OPTS: -Xms256m -Xmx1g
+      MB_ANON_TRACKING_ENABLED: "false"
+      MB_CHECK_FOR_UPDATES: "false"
+    ports:
+      - "127.0.0.1:3000:3000"   # Metabase UI, reach it through an SSH tunnel
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   es-data:
   starrocks-data:

@@ -547,7 +547,7 @@ function race(run) {
 
 // How long each dashboard tool takes to fetch a chart's data, cache off, and
 // one image of each dashboard (Recording version 2).
-const TOOLS = { superset: { name: "Superset", cls: "gold" } };
+const TOOLS = { superset: { name: "Superset", cls: "gold" }, metabase: { name: "Metabase", cls: "pg" } };
 
 function renderDashboards(r) {
   const d = r.dashboards || {};

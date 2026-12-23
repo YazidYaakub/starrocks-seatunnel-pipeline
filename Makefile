@@ -1,9 +1,9 @@
-.PHONY: up down run drill check test replay clean superset
+.PHONY: up down run drill check test replay clean superset metabase
 
 VOLUME ?= published
 LIVE   ?= 600
 
-up:            ## Build and start the stack (Elasticsearch, StarRocks, SeaTunnel server, Postgres, Airflow, Superset)
+up:            ## Build and start the stack (Elasticsearch, StarRocks, SeaTunnel server, Postgres, Airflow, Superset, Metabase)
 	docker compose up -d --build --wait
 
 down:          ## Stop the stack (keeps data volumes)
@@ -26,6 +26,10 @@ test:          ## Run the tests
 superset:      ## Build Superset's dashboard on the Gold layer by hand (a Run does this itself): http://localhost:8088
 	docker compose up -d --build --wait superset
 	uv run python -m pipeline_demo.superset
+
+metabase:      ## Build Metabase's dashboard on Postgres by hand (a Run does this itself): http://localhost:3000
+	docker compose up -d --wait metabase
+	uv run python -m pipeline_demo.metabase
 
 replay:        ## Serve the Replay at http://localhost:8000/replay/
 	uv run python -m http.server 8000

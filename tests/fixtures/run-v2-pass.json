@@ -313,6 +313,41 @@
     }
    ],
    "image": "run-v2-pass-superset.jpg"
+  },
+  "metabase": {
+   "tool": "Metabase",
+   "store": "Postgres",
+   "timed_runs": 5,
+   "cache": "off (ignore_cache)",
+   "charts": [
+    {
+     "id": "aum_per_fund_per_day",
+     "title": "aum_per_fund_per_day",
+     "rows": 0,
+     "ms": [
+      150.0,
+      150.0,
+      150.0,
+      150.0,
+      150.0
+     ],
+     "median_ms": 150.0
+    },
+    {
+     "id": "order_volume_per_fund_per_hour_30d",
+     "title": "order_volume_per_fund_per_hour_30d",
+     "rows": 0,
+     "ms": [
+      150.0,
+      150.0,
+      150.0,
+      150.0,
+      150.0
+     ],
+     "median_ms": 200.0
+    }
+   ],
+   "image": "run-v2-pass-metabase.jpg"
   }
  }
 }
