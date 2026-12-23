@@ -159,3 +159,52 @@ def test_drill_counts_allow_only_the_reported_misses():
 def test_drill_that_did_not_complete_fails():
     failures = mutated_drill(lambda r: r["drill"].update(errors=["TimeoutError: x"]))
     assert any("did not complete" in f for f in failures)
+
+
+# --- Recording version 2: Silver against Postgres (ADR 0010) ----------------
+
+RUN_V2 = json.loads((Path(__file__).parent / "fixtures" / "run-v2-pass.json").read_text())
+DRILL_V2 = json.loads((Path(__file__).parent / "fixtures" / "drill-v2-pass.json").read_text())
+
+
+def mutated_v2(fn, base=RUN_V2):
+    recording = copy.deepcopy(base)
+    fn(recording)
+    return check(recording)
+
+
+def test_v2_run_and_drill_pass():
+    assert check(RUN_V2) == []
+    assert check(DRILL_V2) == []
+
+
+def test_v2_without_comparison_fails():
+    failures = mutated_v2(lambda r: r.pop("silver_vs_postgres"))
+    assert "no Silver against Postgres comparison recorded" in failures
+
+
+def test_silver_row_count_differing_from_postgres_fails():
+    failures = mutated_v2(lambda r: r["silver_vs_postgres"]["tables"]["orders"]["silver"].update(rows=1))
+    assert any(f.startswith("orders: Silver has 1 rows") for f in failures)
+
+
+def test_child_table_checksum_differing_from_postgres_fails():
+    failures = mutated_v2(
+        lambda r: r["silver_vs_postgres"]["tables"]["order_status_history"]["postgres"].update(checksum=5))
+    assert any("order_status_history" in f and "checksums differ" in f for f in failures)
+
+
+def test_comparison_missing_a_table_fails():
+    failures = mutated_v2(lambda r: r["silver_vs_postgres"]["tables"].pop("deposits"))
+    assert any(f.startswith("deposits: missing") for f in failures)
+
+
+def test_comparison_may_only_leave_out_the_drills_late_documents():
+    failures = mutated_v2(lambda r: r["silver_vs_postgres"].update(excluded_orders=["someone-else"]))
+    assert any("leaves out Orders" in f for f in failures)
+    failures = mutated_v2(lambda r: r["silver_vs_postgres"].update(excluded_orders=[]), base=DRILL_V2)
+    assert any("leaves out Orders" in f for f in failures)
+
+
+def test_version_1_is_still_accepted_until_the_re_record():
+    assert check(INCREMENTAL) == []

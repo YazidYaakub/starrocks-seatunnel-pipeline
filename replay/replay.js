@@ -2,7 +2,8 @@
 // The Replay: plays back one Recording (recordings/*.json) written by `make run` or `make drill`.
 // Everything shown comes from the Recording; nothing is simulated.
 
-const SCHEMA_VERSION = 1;
+// Version 2 adds the Silver layer; version 1 plays until the published Recordings are re-recorded.
+const SCHEMA_VERSIONS = [1, 2];
 const PLAY_SECONDS = 75;          // one Run plays in 75 s at 1x
 const MIN_TRAVEL = 1.4;           // a packet takes at least this long (playback seconds) to cross its wire
 const SVG = "http://www.w3.org/2000/svg";
@@ -493,8 +494,8 @@ async function load(url) {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`Could not load the Recording ${url} (HTTP ${res.status}).`);
     const r = await res.json();
-    if (r.schema_version !== SCHEMA_VERSION) {
-      throw new Error(`This Replay reads Recordings of schema version ${SCHEMA_VERSION}, but ${url} is version ${r.schema_version}. Record it again with the current code.`);
+    if (!SCHEMA_VERSIONS.includes(r.schema_version)) {
+      throw new Error(`This Replay reads Recordings of schema version ${SCHEMA_VERSIONS.join(" or ")}, but ${url} is version ${r.schema_version}. Record it again with the current code.`);
     }
     rec = r;
     model = buildModel(r);

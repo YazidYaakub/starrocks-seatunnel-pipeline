@@ -1,0 +1,9 @@
+version: 2
+sources:
+  - name: bronze
+    description: Documents as SeaTunnel copied them from Elasticsearch; nested parts are raw JSON text.
+    schema: bronze
+    tables:
+      - name: orders
+      - name: deposits
+      - name: fund_prices

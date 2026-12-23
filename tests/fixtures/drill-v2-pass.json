@@ -1,0 +1,220 @@
+{
+ "schema_version": 2,
+ "kind": "drill",
+ "published": false,
+ "started_at": "2026-12-22 15:00:00",
+ "versions": {
+  "seatunnel": "3.1.0",
+  "starrocks": "4.2.1",
+  "elasticsearch": "8.19.26",
+  "airflow": "3.4.1"
+ },
+ "volume": {
+  "funds": 10,
+  "history_days": 60,
+  "orders": 20000,
+  "deposits": 2000,
+  "investors": 2000,
+  "live_orders_per_second": 20
+ },
+ "overlap_s": 120,
+ "batches": [
+  {
+   "number": 1,
+   "window_start": "1970-01-01 00:00:00",
+   "cutoff": "2026-12-22 15:02:00",
+   "outcome": "succeeded",
+   "documents_read": 22600,
+   "documents_written": 22600
+  },
+  {
+   "number": 2,
+   "window_start": "2026-12-22 15:00:00",
+   "cutoff": "2026-12-22 15:03:00",
+   "outcome": "failed",
+   "documents_read": null,
+   "documents_written": null
+  },
+  {
+   "number": 3,
+   "window_start": "2026-12-22 15:00:00",
+   "cutoff": "2026-12-22 15:04:00",
+   "outcome": "succeeded",
+   "documents_read": 2600,
+   "documents_written": 2600
+  },
+  {
+   "number": 4,
+   "window_start": "2026-12-22 15:02:00",
+   "cutoff": "2026-12-22 15:05:00",
+   "outcome": "succeeded",
+   "documents_read": 3400,
+   "documents_written": 3400
+  }
+ ],
+ "counts": {
+  "orders": {
+   "elasticsearch": 26002,
+   "starrocks": 26001,
+   "postgres": 26000
+  },
+  "deposits": {
+   "elasticsearch": 2000,
+   "starrocks": 2000,
+   "postgres": 2000
+  },
+  "fund_prices": {
+   "elasticsearch": 600,
+   "starrocks": 600,
+   "postgres": 600
+  }
+ },
+ "duplicates": {
+  "orders": {
+   "starrocks": 0,
+   "postgres": 0
+  },
+  "deposits": {
+   "starrocks": 0,
+   "postgres": 0
+  },
+  "fund_prices": {
+   "starrocks": 0,
+   "postgres": 0
+  }
+ },
+ "order_status_counts": {
+  "elasticsearch": {
+   "filled": 23002,
+   "cancelled": 2500,
+   "pending": 500
+  },
+  "starrocks": {
+   "filled": 23001,
+   "cancelled": 2500,
+   "pending": 500
+  },
+  "postgres": {
+   "filled": 23000,
+   "cancelled": 2500,
+   "pending": 500
+  }
+ },
+ "legacy_runs": [
+  {
+   "run_id": 1,
+   "index_name": "orders",
+   "started_at": "2026-12-22 15:05:00",
+   "last_copied_before": null,
+   "last_copied_after": "2026-12-22 15:04:59.500000",
+   "documents_copied": 23000,
+   "outcome": "succeeded"
+  },
+  {
+   "run_id": 2,
+   "index_name": "deposits",
+   "started_at": "2026-12-22 15:15:00",
+   "last_copied_before": null,
+   "last_copied_after": "2026-12-21 23:00:00.000000",
+   "documents_copied": 2000,
+   "outcome": "succeeded"
+  },
+  {
+   "run_id": 3,
+   "index_name": "orders",
+   "started_at": "2026-12-22 15:10:00",
+   "last_copied_before": "2026-12-22 15:04:59.500000",
+   "last_copied_after": "2026-12-22 15:04:59.500000",
+   "documents_copied": null,
+   "outcome": "failed"
+  },
+  {
+   "run_id": 4,
+   "index_name": "orders",
+   "started_at": "2026-12-22 15:15:00",
+   "last_copied_before": "2026-12-22 15:04:59.500000",
+   "last_copied_after": "2026-12-22 15:14:59.700000",
+   "documents_copied": 9100,
+   "outcome": "succeeded"
+  }
+ ],
+ "drill": {
+  "crashed_batch": 2,
+  "seatunnel_job_id": "1",
+  "attempts": 1,
+  "documents_read_when_stopped": 1200,
+  "documents_written_when_stopped": 0,
+  "modern_cutoff_before_injection": "2026-12-22 15:16:00",
+  "legacy_last_copied_before_injection": "2026-12-22 15:15:30.000000",
+  "injected_at": "2026-12-22 15:16:03",
+  "late_documents": [
+   {
+    "label": "inside_overlap",
+    "order_id": "a",
+    "updated_at": "2026-12-22 15:14:30.000000",
+    "status": "filled",
+    "in_overlap": true,
+    "in_starrocks": true,
+    "in_postgres": false
+   },
+   {
+    "label": "outside_overlap",
+    "order_id": "b",
+    "updated_at": "2026-12-22 15:11:00.000000",
+    "status": "filled",
+    "in_overlap": false,
+    "in_starrocks": false,
+    "in_postgres": false
+   }
+  ],
+  "errors": []
+ },
+ "silver_vs_postgres": {
+  "excluded_orders": [
+   "a",
+   "b"
+  ],
+  "tables": {
+   "orders": {
+    "silver": {
+     "rows": 26000,
+     "checksum": 55834574822000
+    },
+    "postgres": {
+     "rows": 26000,
+     "checksum": 55834574822000
+    }
+   },
+   "order_status_history": {
+    "silver": {
+     "rows": 52000,
+     "checksum": 111669149644000
+    },
+    "postgres": {
+     "rows": 52000,
+     "checksum": 111669149644000
+    }
+   },
+   "deposits": {
+    "silver": {
+     "rows": 2000,
+     "checksum": 4294967294000
+    },
+    "postgres": {
+     "rows": 2000,
+     "checksum": 4294967294000
+    }
+   },
+   "fund_prices": {
+    "silver": {
+     "rows": 600,
+     "checksum": 1288490188200
+    },
+    "postgres": {
+     "rows": 600,
+     "checksum": 1288490188200
+    }
+   }
+  }
+ }
+}

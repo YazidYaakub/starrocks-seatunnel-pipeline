@@ -22,4 +22,4 @@ Elasticsearch was raised from 2 GB to 3 GB after the clean Run: with a 1 GB heap
 
 ## Codespaces
 
-Checked on 2026-12-22 in a 4-core, 16 GB Codespace built from `.devcontainer/`: the ticket 01 tracer (`make tracer`) passed. With the full stack up and idle the Codespace used 5.2 GB of 16 GB (Elasticsearch 1.5 GB, Airflow 1.2 GB, StarRocks 1.0 GB, SeaTunnel 0.36 GB, Postgres 0.12 GB). The first `make tracer` takes about 15 minutes because it builds the SeaTunnel and Airflow images.
+Checked on 2026-12-22 in a 4-core, 16 GB Codespace built from `.devcontainer/`: a one-Batch test Run passed. With the full stack up and idle the Codespace used 5.2 GB of 16 GB (Elasticsearch 1.5 GB, Airflow 1.2 GB, StarRocks 1.0 GB, SeaTunnel 0.36 GB, Postgres 0.12 GB). The first start takes about 15 minutes because it builds the SeaTunnel and Airflow images.

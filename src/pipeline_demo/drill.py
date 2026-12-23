@@ -91,8 +91,9 @@ def inject_late_documents(after, timeout_s: int = 900) -> dict:
     docs = []
     for label, ts in (("inside_overlap", inside), ("outside_overlap", outside)):
         docs.append({
-            "order_id": str(uuid.uuid4()), "investor_id": "I000001", "fund_id": "F01", "side": "buy",
-            "units": 10.0, "amount": 15.0, "status": "filled",
+            "order_id": str(uuid.uuid4()), "investor": generator.investor_doc(1), "fund": generator.fund_doc("F01"),
+            "side": "buy", "units": 10.0, "amount": 15.0, "status": "filled",
+            "status_history": [{"status": "filled", "at": generator.fmt(ts)}],
             "created_at": generator.fmt(ts), "updated_at": generator.fmt(ts), "_label": label,
         })
     with stores.elasticsearch() as es:

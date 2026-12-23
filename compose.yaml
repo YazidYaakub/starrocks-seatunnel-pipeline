@@ -56,17 +56,6 @@ services:
       starrocks:
         condition: service_healthy
 
-  # One-shot runner used by the ticket 01 tracer (local mode).
-  seatunnel:
-    image: pipeline-demo/seatunnel:3.1.0
-    profiles: ["batch"]
-    environment:
-      JAVA_OPTS: -Xms256m -Xmx1g
-    mem_limit: 1536m
-    network_mode: service:starrocks
-    volumes:
-      - ./seatunnel/jobs:/jobs:ro
-
   postgres:
     image: postgres:17.12
     restart: unless-stopped

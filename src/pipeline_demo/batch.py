@@ -2,13 +2,16 @@
 
 Reads every document whose last-updated time falls in
 [previous succeeded Cutoff - Overlap window, new Cutoff) from Elasticsearch and
-writes it into StarRocks through a SeaTunnel job submitted to the running
-SeaTunnel server. The Cutoff only advances when the Batch succeeds.
+writes it unchanged into the Bronze layer through a SeaTunnel job submitted to
+the running SeaTunnel server, then builds the Silver layer for the same window
+with dbt (ADR 0010). The Cutoff only advances when every step succeeds.
 """
 
 from __future__ import annotations
 
+import json
 import os
+import subprocess
 import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -16,7 +19,7 @@ from datetime import datetime, timedelta
 import httpx
 import pymysql
 
-from pipeline_demo.generator import ES_TIMESTAMP_FORMAT, INDICES, MAPPINGS, TIMESTAMP_FORMAT, utcnow
+from pipeline_demo.generator import ES_TIMESTAMP_FORMAT, INDICES, MAPPINGS, NESTED, TIMESTAMP_FORMAT, utcnow
 
 OVERLAP = timedelta(seconds=int(os.environ.get("OVERLAP_SECONDS", "120")))
 EPOCH = datetime(1970, 1, 1)
@@ -27,6 +30,7 @@ SEATUNNEL_URL = os.environ.get("SEATUNNEL_URL", "http://127.0.0.1:8090")
 ES_URL_FOR_SEATUNNEL = os.environ.get("ES_URL_FOR_SEATUNNEL", "http://elasticsearch:9200")
 # The SeaTunnel server shares StarRocks' network namespace (see compose.yaml).
 STARROCKS_FROM_SEATUNNEL = "127.0.0.1"
+DBT_DIR = os.environ.get("DBT_DIR", "/opt/pipeline-demo/dbt")
 
 
 @dataclass
@@ -64,8 +68,18 @@ def window(conn) -> tuple[int, datetime]:
     return last_number + 1, start
 
 
+def bronze_fields(index: str) -> dict:
+    """SeaTunnel field types for one index. Nested objects and arrays are declared
+    as strings, which makes SeaTunnel pass them through as their JSON text; dates
+    stay text too and StarRocks parses them on load."""
+    types = {"double": "double"}
+    return {field: "string" if field in NESTED[index] else types.get(spec.get("type"), "string")
+            for field, spec in MAPPINGS[index].items()}
+
+
 def job_config(window_start: datetime, cutoff: datetime, number: int) -> dict:
-    """SeaTunnel job (JSON form) copying every index's documents in the window."""
+    """SeaTunnel job (JSON form) copying every index's documents in the window
+    into the Bronze layer, unchanged."""
     time_range = {"range": {"updated_at": {
         "gte": fmt(window_start), "lt": fmt(cutoff), "format": ES_TIMESTAMP_FORMAT}}}
     return {
@@ -74,7 +88,8 @@ def job_config(window_start: datetime, cutoff: datetime, number: int) -> dict:
             "plugin_name": "Elasticsearch",
             "hosts": [ES_URL_FOR_SEATUNNEL],
             "index_list": [
-                {"index": index, "query": time_range, "source": list(MAPPINGS[index])}
+                {"index": index, "query": time_range,
+                 "schema": {"table": index, "fields": bronze_fields(index)}}
                 for index in INDICES
             ],
             "scroll_size": 5000,
@@ -85,7 +100,8 @@ def job_config(window_start: datetime, cutoff: datetime, number: int) -> dict:
             "base-url": f"jdbc:mysql://{STARROCKS_FROM_SEATUNNEL}:9030/",
             "username": "root",
             "password": "",
-            "database": "platform",
+            "database": "bronze",
+            "table": "${table_name}",
             "enable_upsert_delete": True,
             "batch_max_rows": 50000,
             "batch_max_bytes": 67108864,
@@ -133,6 +149,17 @@ def wait(job_id: str, timeout_s: int = 1800) -> tuple[str, dict]:
     return "TIMEOUT", {}
 
 
+def build_silver(window_start: datetime, cutoff: datetime) -> str | None:
+    """Runs dbt for the Silver layer over the Batch's window. Returns None on
+    success, else the end of dbt's output."""
+    window = json.dumps({"window_start": fmt(window_start), "cutoff": fmt(cutoff)})
+    proc = subprocess.run(
+        ["dbt", "run", "--select", "silver", "--vars", window,
+         "--project-dir", DBT_DIR, "--profiles-dir", DBT_DIR],
+        capture_output=True, text=True, timeout=1800)
+    return None if proc.returncode == 0 else "dbt: " + (proc.stdout + proc.stderr)[-900:]
+
+
 def as_int(value) -> int | None:
     try:
         return int(value)
@@ -158,6 +185,13 @@ def run_batch(cutoff: datetime | None = None) -> BatchResult:
             state, metrics = wait(job_id)
         except Exception as exc:  # submission or polling failed: the Batch failed
             state, metrics, note = "FAILED", {}, f"{type(exc).__name__}: {exc}"[:1000]
+        if state == "FINISHED":
+            try:
+                note = build_silver(window_start, cutoff) or ""
+            except Exception as exc:
+                note = f"dbt: {type(exc).__name__}: {exc}"[:1000]
+            if note:
+                state = "SILVER_FAILED"
         outcome = "succeeded" if state == "FINISHED" else "failed"
         read, written = as_int(metrics.get("SourceReceivedCount")), as_int(metrics.get("SinkWriteCount"))
         with conn.cursor() as cur:

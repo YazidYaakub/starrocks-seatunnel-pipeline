@@ -14,7 +14,11 @@ from pathlib import Path
 
 from pipeline_demo.volume import PUBLISHED
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+# Version 1 Recordings (flat documents, no Silver layer) are accepted until the
+# published ones are re-recorded as version 2.
+SUPPORTED_VERSIONS = {1, 2}
+FLAT_TABLES = ("orders", "order_status_history", "deposits", "fund_prices")
 KINDS = {"tracer", "run", "drill"}
 BATCH_OUTCOMES = {"succeeded", "failed"}
 EPOCH = datetime(1970, 1, 1)
@@ -131,12 +135,37 @@ def _check_drill(recording: dict, failures: list[str]) -> dict[str, list[dict]]:
     return missing
 
 
+def _check_silver_vs_postgres(recording: dict, failures: list[str]) -> None:
+    """Both pipelines flatten and split the same documents, so the Silver layer and
+    Postgres must hold identical rows (ADR 0010). Only the drill's Late documents,
+    which are meant to differ, may be left out of the comparison."""
+    comparison = recording.get("silver_vs_postgres")
+    if not comparison:
+        failures.append("no Silver against Postgres comparison recorded")
+        return
+    late = {d.get("order_id") for d in (recording.get("drill") or {}).get("late_documents") or []}
+    if set(comparison.get("excluded_orders") or []) != late:
+        failures.append("Silver against Postgres comparison leaves out Orders other than the drill's Late documents")
+    tables = comparison.get("tables") or {}
+    for table in FLAT_TABLES:
+        sides = tables.get(table)
+        if not sides:
+            failures.append(f"{table}: missing from the Silver against Postgres comparison")
+            continue
+        silver, postgres = sides.get("silver") or {}, sides.get("postgres") or {}
+        if silver.get("rows") != postgres.get("rows"):
+            failures.append(f"{table}: Silver has {silver.get('rows')} rows, Postgres has {postgres.get('rows')}")
+        elif silver.get("checksum") != postgres.get("checksum"):
+            failures.append(f"{table}: Silver and Postgres hold different rows (checksums differ)")
+
+
 def check(recording: dict) -> list[str]:
     """Returns a list of failures; an empty list means the Recording passes."""
     failures: list[str] = []
 
-    if recording.get("schema_version") != SCHEMA_VERSION:
-        return [f"unknown schema_version {recording.get('schema_version')!r}, expected {SCHEMA_VERSION}"]
+    version = recording.get("schema_version")
+    if version not in SUPPORTED_VERSIONS:
+        return [f"unknown schema_version {version!r}, expected one of {sorted(SUPPORTED_VERSIONS)}"]
     if recording.get("kind") not in KINDS:
         failures.append(f"unknown kind {recording.get('kind')!r}")
 
@@ -154,6 +183,8 @@ def check(recording: dict) -> list[str]:
 
     _check_batches(recording, failures)
     missing = _check_drill(recording, failures)
+    if version >= 2 and recording.get("kind") in ("run", "drill"):
+        _check_silver_vs_postgres(recording, failures)
 
     if not recording.get("counts"):
         failures.append("no final counts recorded")
