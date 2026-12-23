@@ -184,9 +184,15 @@ def table_definitions() -> str:
 
 
 def history_present(volume) -> bool:
+    """True if Elasticsearch already holds this volume's history in the current
+    document shape (nested since ADR 0010), so loading it again can be skipped."""
     expected = {"orders": volume.orders, "deposits": volume.deposits,
                 "fund_prices": volume.funds * volume.history_days}
     try:
+        with stores.elasticsearch() as es:
+            mapping = es.get("/orders/_mapping").raise_for_status().json()["orders"]["mappings"]["properties"]
+        if "properties" not in mapping.get("investor", {}) or "status_history" not in mapping:
+            return False  # an older, flat document shape: load the history again
         return all(stores.es_count(i) == n for i, n in expected.items())
     except Exception:
         return False
