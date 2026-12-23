@@ -168,18 +168,22 @@ def _row_text(dialect: str, columns: list[str]) -> str:
     return f"concat_ws('|', {', '.join(parts)})"
 
 
-def fingerprint_sql(dialect: str, table: str, exclude_orders: tuple[str, ...] = ()) -> tuple[str, tuple]:
-    """Row count and a checksum (sum of the first 32 bits of each row's MD5)."""
+def fingerprint_sql(dialect: str, table: str, exclude_orders: tuple[str, ...] = ()) -> str:
+    """Row count and a checksum (sum of the first 32 bits of each row's MD5).
+    The query takes no parameters: the date format's % signs would clash with
+    the drivers' placeholders, so excluded Order IDs (UUIDs) are written in."""
+    import uuid
+
     from pipeline_demo import flat
 
     text = _row_text(dialect, flat.COLUMNS[table])
     bits = (f"cast(conv(substr(md5({text}), 1, 8), 16, 10) as bigint)" if dialect == "starrocks"
             else f"('x' || substr(md5({text}), 1, 8))::bit(32)::bigint")
-    where, params = "", ()
+    where = ""
     if exclude_orders and "order_id" in flat.COLUMNS[table]:
-        where = f"WHERE order_id NOT IN ({', '.join(['%s'] * len(exclude_orders))})"
-        params = tuple(exclude_orders)
-    return f"SELECT COUNT(*), COALESCE(SUM({bits}), 0) FROM {table} {where}", params
+        ids = ", ".join(f"'{uuid.UUID(order_id)}'" for order_id in exclude_orders)
+        where = f"WHERE order_id NOT IN ({ids})"
+    return f"SELECT COUNT(*), COALESCE(SUM({bits}), 0) FROM {table} {where}"
 
 
 def silver_vs_postgres(exclude_orders: tuple[str, ...] = ()) -> dict:
@@ -189,12 +193,10 @@ def silver_vs_postgres(exclude_orders: tuple[str, ...] = ()) -> dict:
 
     out = {}
     for table in flat.COLUMNS:
-        sql, params = fingerprint_sql("starrocks", table, exclude_orders)
         with starrocks("platform") as conn, conn.cursor() as cur:
-            cur.execute(sql, params or None)
+            cur.execute(fingerprint_sql("starrocks", table, exclude_orders))
             sr = cur.fetchone()
-        sql, params = fingerprint_sql("postgres", table, exclude_orders)
-        pg = _pg(sql, params or None)[0]
+        pg = _pg(fingerprint_sql("postgres", table, exclude_orders))[0]
         out[table] = {"silver": {"rows": int(sr[0]), "checksum": int(sr[1])},
                       "postgres": {"rows": int(pg[0]), "checksum": int(pg[1])}}
     return {"excluded_orders": list(exclude_orders), "tables": out}
