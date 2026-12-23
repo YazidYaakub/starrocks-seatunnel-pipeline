@@ -346,6 +346,31 @@ async function tableDefinitions() {
   return ddlCache;
 }
 
+// SeaTunnel logs every task's state change; show the job-level lines a reader
+// can follow, without the thread names, and keep the raw lines one click away.
+const LOG_LINE = /^\S+ (\d\d:\d\d:\d\d)[,.]\d+ (\w+)\s+\[[^\]]*\] \[.*?\] - (.*)$/;
+const KEY_LOG = /Job batch-\d+ \(\d+\) turned from state|Using Scroll API for index|Closed the bounded|StarRocks|Total|Read Count|Write Count/;
+
+function keyLogLines(lines) {
+  const out = [];
+  for (const line of lines) {
+    const m = LOG_LINE.exec(line);
+    if (!m) continue;
+    const [, time, level, msg] = m;
+    if (/task: \[|TaskLocation|^Catalog StarRocks/.test(msg)) continue;
+    if (KEY_LOG.test(msg) || level === "ERROR" || level === "WARN") out.push(`${time}  ${level.padEnd(5)} ${msg}`);
+  }
+  return out;
+}
+
+function showLog(pane, lines) {
+  const key = keyLogLines(lines);
+  if (!key.length) { pane.textContent = lines.join("\n"); return; }
+  pane.replaceChildren(
+    el("pre", { class: "log-key" }, key.join("\n")),
+    el("details", {}, el("summary", {}, `All ${lines.length} raw lines`), el("pre", {}, lines.join("\n"))));
+}
+
 function none(pane, text) { pane.replaceChildren(el("span", { class: "none" }, text)); }
 
 async function openBatch(n) {
@@ -358,7 +383,7 @@ async function openBatch(n) {
     b.failed ? `It crashed: ${b.note || "the job was stopped"}.` : `It copied ${fmt(b.documents_written)} documents in ${duration(b.dur)}.`,
     b.seatunnel_job_id ? ` SeaTunnel job ${b.seatunnel_job_id}.` : "");
   const log = $("pane-log"), job = $("pane-job"), ddl = $("pane-ddl");
-  if (b.log_excerpt?.length) log.textContent = b.log_excerpt.join("\n");
+  if (b.log_excerpt?.length) showLog(log, b.log_excerpt);
   else none(log, "This Recording was made before log lines were captured. The next recorded Run includes them.");
   if (b.job_config) job.textContent = JSON.stringify(b.job_config, null, 2);
   else none(job, "This Recording was made before job configs were captured. The next recorded Run includes them.");

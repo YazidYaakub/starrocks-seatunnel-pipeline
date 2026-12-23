@@ -79,7 +79,7 @@
   <circle cx="850" cy="110" r="44" class="node"/>
   <g class="icon" transform="translate(850 110)"><ellipse cx="0" cy="-11" rx="14" ry="5"/><path d="M-14,-11 V11 C-14,18 14,18 14,11 V-11 M-14,0 C-14,7 14,7 14,0"/></g>
   <text x="850" y="172" class="name">StarRocks</text>
-  <text x="850" y="190" class="note">newest Order ~32 s old</text>
+  <text x="850" y="190" class="note">newest Order ~33 s old</text>
 
   <!-- Legacy -->
   <text x="420" y="398" class="lane">LEGACY</text>
@@ -90,5 +90,5 @@
   <circle cx="850" cy="330" r="44" class="node"/>
   <g class="icon" transform="translate(850 330)"><ellipse cx="0" cy="-11" rx="14" ry="5"/><path d="M-14,-11 V11 C-14,18 14,18 14,11 V-11 M-14,0 C-14,7 14,7 14,0"/></g>
   <text x="850" y="392" class="name">Postgres</text>
-  <text x="850" y="410" class="note">newest Order ~140 s old</text>
+  <text x="850" y="410" class="note">newest Order ~129 s old</text>
 </svg>
