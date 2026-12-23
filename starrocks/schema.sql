@@ -2,9 +2,11 @@
 -- by SeaTunnel with no transform. Nested objects and the Status history array are
 -- kept as their raw JSON text. Primary Key tables: a re-copied document replaces
 -- its earlier row (ADR 0005). The Silver layer, in the `platform` database, is
--- built from these tables by dbt (see the dbt folder).
+-- built from these tables by dbt (see the dbt folder), and the Gold layer, in
+-- `gold`, from Silver.
 CREATE DATABASE IF NOT EXISTS bronze;
 CREATE DATABASE IF NOT EXISTS platform;
+CREATE DATABASE IF NOT EXISTS gold;
 
 CREATE TABLE IF NOT EXISTS bronze.orders (
     order_id        VARCHAR(36)    NOT NULL,

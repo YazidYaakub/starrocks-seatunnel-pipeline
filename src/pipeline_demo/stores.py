@@ -231,5 +231,5 @@ def silver_definitions() -> str:
         out.append("-- Gold layer, as dbt built it; each Batch refreshes it in place")
         for view in GOLD_VIEWS:
             cur.execute(f"SHOW CREATE MATERIALIZED VIEW {view}")
-            out.append(cur.fetchone()[1] + ";")
+            out.append(cur.fetchone()[1].rstrip().rstrip(";") + ";")
     return "\n\n".join(out)
