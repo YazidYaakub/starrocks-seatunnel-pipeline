@@ -185,3 +185,96 @@ def test_plays_a_version_2_recording(page, base_url):
     page.wait_for_selector("#play:not([disabled])")
     page.click("#play")
     page.wait_for_function("document.querySelector('#play').getAttribute('aria-pressed') === 'true'")
+
+
+RUN_V2 = "../tests/fixtures/run-v2-pass.json"
+DRILL_V2 = "../tests/fixtures/drill-v2-pass.json"
+LAYERS = ["Elasticsearch", "SeaTunnel", "Bronze", "dbt", "Silver", "Gold", "Superset",
+          "Python cron", "Postgres", "Metabase"]
+
+
+def diagram_labels(page) -> str:
+    return page.eval_on_selector_all("#diagram .label text", "ts => ts.map(t => t.textContent).join(' ')")
+
+
+@pytest.mark.parametrize("width", [1280, 360])
+def test_version_2_diagram_shows_every_layer(browser, base_url, width):
+    ctx = browser.new_context(viewport={"width": width, "height": 900})
+    page = ctx.new_page()
+    open_replay(page, base_url, RUN_V2)
+    labels = diagram_labels(page)
+    assert all(name in labels for name in LAYERS), labels
+    assert "Bronze" in page.text_content("#diagram-title")
+    # every label sits inside the diagram, none on top of another
+    boxes = page.eval_on_selector_all("#diagram .label rect", "rs => rs.map(r => r.getBBox()).map(b => [b.x, b.y, b.width, b.height])")
+    vb = page.eval_on_selector("#diagram", "s => [s.viewBox.baseVal.width, s.viewBox.baseVal.height]")
+    for x, y, w, h in boxes:
+        assert x >= 0 and y >= 0 and x + w <= vb[0] and y + h <= vb[1], (x, y, w, h)
+    for i, a in enumerate(boxes):
+        for b in boxes[i + 1:]:
+            # boxes may touch (1 px), not cover each other
+            overlap = (a[0] + 1 < b[0] + b[2] and b[0] + 1 < a[0] + a[2]
+                       and a[1] + 1 < b[1] + b[3] and b[1] + 1 < a[1] + a[3])
+            assert not overlap, (a, b)
+    ctx.close()
+
+
+def test_version_1_keeps_its_two_store_diagram(page, base_url):
+    open_replay(page, base_url, RUN)
+    labels = diagram_labels(page)
+    assert "StarRocks" in labels and "Bronze" not in labels and "Superset" not in labels
+
+
+def test_version_2_at_phone_width_has_no_horizontal_scroll(browser, base_url):
+    ctx = browser.new_context(viewport={"width": 360, "height": 780})
+    page = ctx.new_page()
+    for rec in (RUN_V2, DRILL_V2):
+        open_replay(page, base_url, rec)
+        page.click("#tl li:first-child button")
+        assert page.evaluate("document.documentElement.scrollWidth") <= 360
+    ctx.close()
+
+
+def test_version_2_reduced_motion_keeps_labels_and_moves_nothing(browser, base_url):
+    ctx = browser.new_context(viewport={"width": 360, "height": 780}, reduced_motion="reduce")
+    page = ctx.new_page()
+    open_replay(page, base_url, RUN_V2)
+    page.click('#speed [data-speed="2"]')
+    page.click("#play")
+    positions = []
+    for _ in range(3):
+        page.wait_for_timeout(700)
+        positions.append(page.eval_on_selector_all("#diagram circle.packet", "cs => cs.map(c => c.getAttribute('cx'))"))
+    assert all(p == positions[0] for p in positions) and len(positions[0]) <= 1
+    assert all(name in diagram_labels(page) for name in LAYERS)
+    ctx.close()
+
+
+def test_version_2_batch_detail_shows_step_times_and_dbt_tests(page, base_url):
+    open_replay(page, base_url, RUN_V2)
+    page.click("#tl li:first-child button")
+    steps = page.text_content("#detail-head .steps")
+    assert "Bronze (SeaTunnel) 2.1 s" in steps and "Silver (dbt) 4.3 s" in steps and "Gold refresh 0.8 s" in steps
+    assert "2 of 2 dbt tests passed" in steps
+
+
+def test_version_2_race_has_three_bars_as_text(page, base_url):
+    open_replay(page, base_url, RUN_V2)
+    assert page.text_content("#bench-title") == "Same question, three ways"
+    for q in page.query_selector_all("#race .q"):
+        lanes = [l.text_content() for l in q.query_selector_all(".lane")]
+        assert all(n in l for n, l in zip(("Silver SQL", "Gold", "Postgres"), lanes))
+        assert all(" ms" in l for l in lanes)
+
+
+def test_version_2_packets_pass_through_the_layers(page, base_url):
+    open_replay(page, base_url, RUN_V2)
+    page.click('#speed [data-speed="2"]')
+    page.click("#play")
+    ys = set()
+    for _ in range(25):
+        page.wait_for_timeout(250)
+        ys.update(page.eval_on_selector_all("#diagram circle.packet:not(.small)",
+                                            "cs => cs.map(c => Math.round(parseFloat(c.getAttribute('cx'))))"))
+    # Batch packets were seen beyond Bronze (x 405) on the way to Gold (x 660)
+    assert any(x > 500 for x in ys), sorted(ys)

@@ -2,9 +2,11 @@
 -- by SeaTunnel with no transform. Nested objects and the Status history array are
 -- kept as their raw JSON text. Primary Key tables: a re-copied document replaces
 -- its earlier row (ADR 0005). The Silver layer, in the `platform` database, is
--- built from these tables by dbt (see the dbt folder).
+-- built from these tables by dbt (see the dbt folder), and the Gold layer, in
+-- `gold`, from Silver.
 CREATE DATABASE IF NOT EXISTS bronze;
 CREATE DATABASE IF NOT EXISTS platform;
+CREATE DATABASE IF NOT EXISTS gold;
 
 CREATE TABLE IF NOT EXISTS bronze.orders (
     order_id        VARCHAR(36)    NOT NULL,
@@ -58,7 +60,10 @@ CREATE TABLE IF NOT EXISTS pipeline.batches (
     documents_read     BIGINT        NULL,
     documents_written  BIGINT        NULL,
     seatunnel_job_id   VARCHAR(32)   NULL,
-    note               VARCHAR(1024) NULL
+    note               VARCHAR(1024) NULL,
+    -- seconds per step (bronze, silver, tests, gold) and each dbt test's result, as JSON
+    steps_s            VARCHAR(256)  NULL,
+    dbt_tests          VARCHAR(8192) NULL
 )
 PRIMARY KEY (batch_number)
 DISTRIBUTED BY HASH (batch_number) BUCKETS 1

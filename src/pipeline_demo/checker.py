@@ -159,6 +159,28 @@ def _check_silver_vs_postgres(recording: dict, failures: list[str]) -> None:
             failures.append(f"{table}: Silver and Postgres hold different rows (checksums differ)")
 
 
+def _check_layers(recording: dict, failures: list[str]) -> None:
+    """Version 2: every succeeded Batch ran the dbt tests, all of which passed,
+    and timed its Bronze, Silver and Gold steps; Gold answers equal Silver's."""
+    for batch in recording.get("batches") or []:
+        if batch.get("outcome") != "succeeded":
+            continue
+        n, tests = batch.get("number"), batch.get("dbt_tests") or []
+        if not tests:
+            failures.append(f"Batch {n}: succeeded but no dbt test results recorded")
+        failed = [t.get("test") for t in tests if t.get("status") != "pass"]
+        if failed:
+            failures.append(f"Batch {n}: succeeded although dbt tests did not pass: {', '.join(map(str, failed))}")
+        missing = [step for step in ("bronze", "silver", "gold") if (batch.get("steps_s") or {}).get(step) is None]
+        if missing:
+            failures.append(f"Batch {n}: step durations missing for {', '.join(missing)}")
+    for q in (recording.get("benchmark") or {}).get("questions", []):
+        if not q.get("gold_matches"):
+            failures.append(f"Benchmark {q.get('id')}: Gold answer differs from the answer computed on Silver")
+        elif q.get("answers_match") and not q.get("gold_median_ms"):
+            failures.append(f"Benchmark {q.get('id')}: Gold timing missing")
+
+
 def check(recording: dict) -> list[str]:
     """Returns a list of failures; an empty list means the Recording passes."""
     failures: list[str] = []
@@ -185,6 +207,7 @@ def check(recording: dict) -> list[str]:
     missing = _check_drill(recording, failures)
     if version >= 2 and recording.get("kind") in ("run", "drill"):
         _check_silver_vs_postgres(recording, failures)
+        _check_layers(recording, failures)
 
     if not recording.get("counts"):
         failures.append("no final counts recorded")
