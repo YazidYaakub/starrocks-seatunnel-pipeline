@@ -95,7 +95,8 @@ services:
       ES_URL_FOR_SEATUNNEL: http://elasticsearch:9200
     ports:
       - "127.0.0.1:8081:8080"   # Airflow UI, reach it through an SSH tunnel
-    mem_limit: 2g
+    # dbt runs inside each Batch here (ADR 0010); at 2 GB a full-volume Run hit the limit.
+    mem_limit: 3g
     volumes:
       - ./airflow/dags:/opt/airflow/dags:ro
     # Healthy once its database is migrated and the scheduler runs, so
