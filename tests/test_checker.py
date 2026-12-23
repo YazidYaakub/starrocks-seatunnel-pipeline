@@ -246,3 +246,24 @@ def test_gold_answer_differing_from_silver_fails():
 def test_gold_timing_missing_fails():
     failures = mutated_v2(lambda r: r["benchmark"]["questions"][1].pop("gold_median_ms"))
     assert any("Gold timing missing" in f for f in failures)
+
+
+# --- Dashboard load time (ticket 05) ------------------------------------------
+
+def test_run_without_superset_load_times_fails():
+    failures = mutated_v2(lambda r: r.pop("dashboards"))
+    assert "no Superset Dashboard load times recorded" in failures
+
+
+def test_run_missing_one_charts_load_time_fails():
+    failures = mutated_v2(lambda r: r["dashboards"]["superset"]["charts"].pop())
+    assert any(f.startswith("Superset: no Dashboard load time for") for f in failures)
+
+
+def test_run_without_dashboard_image_fails():
+    failures = mutated_v2(lambda r: r["dashboards"]["superset"].pop("image"))
+    assert "Superset: no dashboard image" in failures
+
+
+def test_drill_needs_no_dashboard_times():
+    assert "dashboards" not in DRILL_V2 and check(DRILL_V2) == []

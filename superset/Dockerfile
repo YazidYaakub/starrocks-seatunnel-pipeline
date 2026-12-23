@@ -1,4 +1,4 @@
-# Optional Superset (ticket 09): the official image plus the StarRocks SQLAlchemy dialect.
+# Superset on the Gold layer: the official image plus the StarRocks SQLAlchemy dialect.
 FROM apache/superset:6.1.0
 USER root
 # Superset's StarRocks engine spec also needs the MySQL client driver (mysqlclient).

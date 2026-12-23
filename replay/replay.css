@@ -229,6 +229,10 @@ h2 { margin: 0; font-size: clamp(1.5rem, 2.4vw, 2rem); font-weight: 500; letter-
 .lane.pg .track i { background: var(--rose); }
 .lane.gold .track i { background: var(--ember); }
 .lane .ms { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; font-size: 0.875rem; }
+.shots { margin-top: 2.5rem; display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.shots figure { margin: 0; }
+.shots img { display: block; width: 100%; height: auto; border: 1px solid var(--rule-strong); border-radius: 3px; background: #fff; }
+.shots figcaption { margin-top: 0.5rem; color: var(--muted); font-size: 0.8125rem; }
 .ghost { margin-top: 2rem; background: none; border: 1px solid var(--rule-strong); border-radius: 999px; padding: 0.5rem 1rem; font-size: 0.875rem; color: var(--muted); min-height: 40px; }
 .ghost:hover { color: var(--ink); border-color: var(--ink); }
 

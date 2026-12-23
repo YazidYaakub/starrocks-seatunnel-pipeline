@@ -24,9 +24,10 @@ import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 from datetime import datetime
 
-from pipeline_demo import batch, benchmark, checker, drill, generator, legacy, stores
+from pipeline_demo import batch, benchmark, checker, drill, generator, legacy, stores, superset
 from pipeline_demo.volume import VOLUMES
 
 VERSIONS = {"seatunnel": "3.1.0", "starrocks": "4.2.1", "elasticsearch": "8.19.26", "airflow": "3.4.1",
@@ -203,7 +204,8 @@ def main() -> int:
     started_at = generator.utcnow()
 
     print("starting the stack ...")
-    compose("up", "-d", "--build", "--wait", "elasticsearch", "starrocks", "seatunnel-server", "postgres", "airflow")
+    compose("up", "-d", "--build", "--wait", "elasticsearch", "starrocks", "seatunnel-server", "postgres", "airflow",
+            "superset")
     stores.wait_until_ready()
     airflow("dags", "pause", DAG)
     compose("stop", "legacy")
@@ -295,14 +297,22 @@ def main() -> int:
     compose("stop", "legacy")
     wait_until_idle(stores.legacy_runs)
 
-    bench = None
+    reference = generator.utcnow()
+    print("building the Superset dashboard on the Gold layer ...")
+    superset.wait_until_ready()
+    built = superset.build(reference)
+    bench, dashboards = None, None
     if args.kind == "run":
         print("timing the Benchmark questions on Silver, Gold and Postgres ...")
-        bench = benchmark.run(generator.utcnow())
+        bench = benchmark.run(reference)
         for q in bench["questions"]:
             print(f"  {q['id']}: match={q['answers_match']} "
                   f"gold={q.get('gold_matches')} silver={q.get('starrocks_median_ms')}ms "
                   f"gold={q.get('gold_median_ms')}ms postgres={q.get('postgres_median_ms')}ms")
+        print("timing the Superset dashboard on Gold, cache off ...")
+        dashboards = {"superset": superset.measure(built, out.with_name(f"{out.stem}-superset.jpg"))}
+        for ch in dashboards["superset"]["charts"]:
+            print(f"  {ch['id']}: {ch['median_ms']}ms, {ch['rows']} rows")
     resource_samples = resources.stop()
 
     counts, duplicates = {}, {}
@@ -361,6 +371,8 @@ def main() -> int:
     }
     if bench:
         recording["benchmark"] = bench
+    if dashboards:
+        recording["dashboards"] = dashboards
     # The drill's Late documents are meant to differ between the stores; the
     # comparison leaves them out and the drill checks account for them.
     late_ids = tuple(d["order_id"] for d in drill_result.get("late_documents") or [])
@@ -382,7 +394,12 @@ def main() -> int:
     if args.publish and recording["published"]:
         target = stores.REPO_ROOT / "recordings" / f"{args.kind}.json"
         target.parent.mkdir(exist_ok=True)
-        shutil.copyfile(out, target)
+        # dashboard images travel with the Recording, named after it
+        for tool, d in (recording.get("dashboards") or {}).items():
+            name = f"{args.kind}-{tool}{Path(d['image']).suffix}"
+            shutil.copyfile(out.with_name(d["image"]), target.with_name(name))
+            d["image"] = name
+        target.write_text(json.dumps(recording, indent=2, default=str) + "\n")
         print(f"published to {target}")
     return 0
 

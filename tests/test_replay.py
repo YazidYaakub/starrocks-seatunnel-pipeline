@@ -278,3 +278,19 @@ def test_version_2_packets_pass_through_the_layers(page, base_url):
                                             "cs => cs.map(c => Math.round(parseFloat(c.getAttribute('cx'))))"))
     # Batch packets were seen beyond Bronze (x 405) on the way to Gold (x 660)
     assert any(x > 500 for x in ys), sorted(ys)
+
+
+def test_dashboard_load_panel_shows_superset_times_and_image(page, base_url):
+    open_replay(page, base_url, RUN_V2)
+    assert page.is_visible("#dash")
+    lanes = [l.text_content() for l in page.query_selector_all("#dash-race .lane")]
+    assert lanes == ["Superset60 ms", "Superset80 ms"]
+    img = page.wait_for_selector("#dash-shots img")
+    img.scroll_into_view_if_needed()  # loaded lazily, below the fold
+    page.wait_for_function("document.querySelector('#dash-shots img').naturalWidth > 0")
+    assert img.get_attribute("alt").startswith("The Superset dashboard")
+
+
+def test_dashboard_panel_is_hidden_without_dashboard_times(page, base_url):
+    open_replay(page, base_url, RUN)
+    assert page.is_hidden("#dash")

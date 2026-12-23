@@ -16,7 +16,7 @@ The base stack (Superset off) peaks under 8 GB, so it fits a 16 GB machine or Co
 
 ## With Superset on
 
-Measured on 2026-12-23 on the same VM, right after a Failure drill, with the whole stack up and the starting dashboard (both Benchmark questions) just loaded: Superset 6.1.0 used 426 MB of its 1.5 GB limit, and the whole stack about 8.0 GB (Elasticsearch 2,132 MB, StarRocks 2,392 MB, Airflow 1,621 MB, Postgres 795 MB, SeaTunnel 607 MB, Superset 426 MB). Superset is optional and off by default; `make superset` starts it.
+Measured on 2026-12-23 on the same VM, right after a Failure drill, with the whole stack up and the starting dashboard (both Benchmark questions) just loaded: Superset 6.1.0 used 426 MB of its 1.5 GB limit, and the whole stack about 8.0 GB (Elasticsearch 2,132 MB, StarRocks 2,392 MB, Airflow 1,621 MB, Postgres 795 MB, SeaTunnel 607 MB, Superset 426 MB). Superset now starts with the stack, and every Run builds and times its dashboard on the Gold layer (ADR 0010).
 
 Elasticsearch was raised from 2 GB to 3 GB after the clean Run: with a 1 GB heap, a 2 GB limit left too little file cache for the published index, and paging through it for the Legacy pipeline's first copy slowed from under 3 minutes to about 20.
 
