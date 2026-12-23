@@ -14,12 +14,11 @@ from pathlib import Path
 
 from pipeline_demo.volume import PUBLISHED
 
+# Version 2: nested documents, the Bronze, Silver and Gold layers, dashboards (ADR 0010).
 SCHEMA_VERSION = 2
-# Version 1 Recordings (flat documents, no Silver layer) are accepted until the
-# published ones are re-recorded as version 2.
-SUPPORTED_VERSIONS = {1, 2}
+SUPPORTED_VERSIONS = {SCHEMA_VERSION}
 FLAT_TABLES = ("orders", "order_status_history", "deposits", "fund_prices")
-KINDS = {"tracer", "run", "drill"}
+KINDS = {"run", "drill"}
 BATCH_OUTCOMES = {"succeeded", "failed"}
 EPOCH = datetime(1970, 1, 1)
 TOLERANCE = timedelta(seconds=1)
@@ -43,8 +42,9 @@ def _check_batches(recording: dict, failures: list[str]) -> None:
         elif batch.get("outcome") == "succeeded" and read != written:
             failures.append(f"Batch {n}: read {read} documents but wrote {written}")
 
-    if not any("cutoff" in b for b in batches):
-        return  # tracer Recordings have no Cutoffs
+    if not all("cutoff" in b for b in batches):
+        failures.append("Batches without a Cutoff recorded")
+        return
 
     overlap = timedelta(seconds=recording.get("overlap_s", -1))
     if overlap < timedelta(0):
@@ -184,7 +184,8 @@ def _check_layers(recording: dict, failures: list[str]) -> None:
 def _check_dashboards(recording: dict, failures: list[str]) -> None:
     """Version 2 Runs time each Benchmark question's chart on every dashboard
     tool, with an image of each dashboard."""
-    questions = [q.get("id") for q in (recording.get("benchmark") or {}).get("questions", [])]
+    answers = {q.get("id"): q.get("rows") for q in (recording.get("benchmark") or {}).get("questions", [])}
+    questions = list(answers)
     if not questions:
         return
     tools = recording.get("dashboards") or {}
@@ -199,6 +200,14 @@ def _check_dashboards(recording: dict, failures: list[str]) -> None:
                 failures.append(f"{tool.capitalize()}: no Dashboard load time for {q}")
         if not d.get("image"):
             failures.append(f"{tool.capitalize()}: no dashboard image")
+
+    # Metabase charts the SQL answer row for row, so a chart with fewer rows than
+    # the answer was cut off (Metabase caps results at 2,000 rows by default).
+    # Superset pivots the answer, one row per day or hour, so it is not compared.
+    for c in (tools.get("metabase") or {}).get("charts") or []:
+        want = answers.get(c.get("id"))
+        if want is not None and c.get("rows") != want:
+            failures.append(f"Metabase: {c.get('id')} chart has {c.get('rows')} rows, the answer has {want}")
 
 
 def check(recording: dict) -> list[str]:
@@ -225,7 +234,7 @@ def check(recording: dict) -> list[str]:
 
     _check_batches(recording, failures)
     missing = _check_drill(recording, failures)
-    if version >= 2 and recording.get("kind") in ("run", "drill"):
+    if recording.get("kind") in ("run", "drill"):
         _check_silver_vs_postgres(recording, failures)
         _check_layers(recording, failures)
         _check_dashboards(recording, failures)

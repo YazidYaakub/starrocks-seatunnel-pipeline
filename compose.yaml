@@ -161,6 +161,10 @@ services:
       JAVA_OPTS: -Xms256m -Xmx1g
       MB_ANON_TRACKING_ENABLED: "false"
       MB_CHECK_FOR_UPDATES: "false"
+      # Metabase returns at most 2,000 rows by default; the Benchmark answers
+      # have about 7,300, and a capped chart would draw only some of the Funds.
+      MB_UNAGGREGATED_QUERY_ROW_LIMIT: "10000"
+      MB_AGGREGATED_QUERY_ROW_LIMIT: "20000"
     ports:
       - "127.0.0.1:3000:3000"   # Metabase UI, reach it through an SSH tunnel
     # The JVM needs ~0.6 GB beyond its 1 GB heap (code, threads); at 1.5 GB the

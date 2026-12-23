@@ -38,4 +38,6 @@ Elasticsearch was raised from 2 GB to 3 GB after the clean Run: with a 1 GB heap
 
 Checked on 2026-12-22 in a 4-core, 16 GB Codespace built from `.devcontainer/`: a one-Batch test Run passed. With the full stack up and idle the Codespace used 5.2 GB of 16 GB (Elasticsearch 1.5 GB, Airflow 1.2 GB, StarRocks 1.0 GB, SeaTunnel 0.36 GB, Postgres 0.12 GB). The first start takes about 15 minutes because it builds the SeaTunnel and Airflow images.
 
+The published Run of 2026-12-23 on the Run machine peaked at 10.4 GB. Start a published Run on a fresh stack (`docker compose --profile legacy down` first): on a stack left up through two earlier Runs, StarRocks' backend was killed for memory during the first Batch.
+
 Checked again on 2026-12-23 in a fresh Codespace with Superset and Metabase in the stack: a full-volume Run passed (numbers above). The Codespace forwards the Replay (8000), Airflow (8081), Superset (8088, admin / admin) and Metabase (3000) ports, private to its owner.
