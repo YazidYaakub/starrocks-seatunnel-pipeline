@@ -86,6 +86,9 @@ def copy_index(index: str) -> dict:
                     with cur.copy(f"COPY staging ({', '.join(columns)}) FROM STDIN") as cp:
                         for row, _ in rows:
                             cp.write_row([row[c] for c in columns])
+                    # without statistics on the staging table Postgres scans the
+                    # whole child table for every page below
+                    cur.execute("ANALYZE staging")
                     cur.execute(f"INSERT INTO {index} SELECT * FROM staging "
                                 f"ON CONFLICT ({key}) DO UPDATE SET {updates}")
                     if index == "orders":
