@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" aria-labelledby="t d">
+  <title id="t">The two pipelines</title>
+  <desc id="d">Live Orders flow into Elasticsearch. The Modern pipeline: Airflow starts a SeaTunnel Batch every minute that copies into StarRocks. The Legacy pipeline: a Python cron job copies into Postgres every 5 minutes.</desc>
+  <defs>
+    <radialGradient id="glow" cx="0.3" cy="0.5" r="0.6">
+      <stop offset="0" stop-color="#d4512c" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#d4512c" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="0.9" fill="#ffffff" fill-opacity="0.06"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8a7f7b"/>
+    </marker>
+    <path id="feed" d="M120,220 H214"/>
+    <path id="modern" d="M306,220 C390,220 420,110 514,110 H804"/>
+    <path id="legacy" d="M306,220 C390,220 420,330 514,330 H804"/>
+  </defs>
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #f3ede9; }
+    .name { font-size: 15px; font-weight: 600; text-anchor: middle; }
+    .note { font-size: 12.5px; fill: #a39793; text-anchor: middle; }
+    .lane { font-size: 12px; letter-spacing: 0.08em; fill: #c99d92; font-weight: 600; }
+    .wire { fill: none; stroke: #ffffff; stroke-opacity: 0.3; stroke-width: 1.5; }
+    .node { fill: #1b1310; stroke: #f3ede9; stroke-opacity: 0.85; stroke-width: 1.5; }
+    .icon { fill: none; stroke: #f3ede9; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .ring { fill: none; stroke: #8e3a22; stroke-width: 1.2; }
+  </style>
+
+  <rect width="960" height="440" rx="16" fill="#0f0a09"/>
+  <rect width="960" height="440" rx="16" fill="url(#dots)"/>
+  <rect width="960" height="440" rx="16" fill="url(#glow)"/>
+
+  <!-- wires -->
+  <use href="#feed" class="wire"/>
+  <use href="#modern" class="wire"/>
+  <use href="#legacy" class="wire"/>
+  <path d="M560,58 V64" class="wire" marker-end="url(#arrow)"/>
+
+  <!-- live Orders: a steady stream -->
+  <g fill="#f3ede9">
+    <circle r="3"><animateMotion dur="1.2s" begin="0s" repeatCount="indefinite"><mpath href="#feed"/></animateMotion></circle>
+    <circle r="3"><animateMotion dur="1.2s" begin="-0.4s" repeatCount="indefinite"><mpath href="#feed"/></animateMotion></circle>
+    <circle r="3"><animateMotion dur="1.2s" begin="-0.8s" repeatCount="indefinite"><mpath href="#feed"/></animateMotion></circle>
+  </g>
+  <!-- Modern: a small Batch every minute -->
+  <g fill="#ff7a4d">
+    <circle r="5"><animateMotion dur="2.4s" begin="0s" repeatCount="indefinite"><mpath href="#modern"/></animateMotion></circle>
+    <circle r="5"><animateMotion dur="2.4s" begin="-0.8s" repeatCount="indefinite"><mpath href="#modern"/></animateMotion></circle>
+    <circle r="5"><animateMotion dur="2.4s" begin="-1.6s" repeatCount="indefinite"><mpath href="#modern"/></animateMotion></circle>
+  </g>
+  <!-- Legacy: a bigger copy every 5 minutes, then a long wait -->
+  <g fill="#c99d92">
+    <circle r="7"><animateMotion dur="7.2s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.4;1" calcMode="linear"><mpath href="#legacy"/></animateMotion><animate attributeName="opacity" dur="7.2s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;0.4;0.41;1"/></circle>
+    <circle r="7"><animateMotion dur="7.2s" begin="-0.25s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.4;1" calcMode="linear"><mpath href="#legacy"/></animateMotion><animate attributeName="opacity" dur="7.2s" begin="-0.25s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;0.4;0.41;1"/></circle>
+  </g>
+
+  <!-- Live Orders -->
+  <circle cx="90" cy="220" r="34" class="node"/>
+  <g class="icon" transform="translate(90 220)"><path d="M-12,-8 H12 M-12,0 H12 M-12,8 H4"/></g>
+  <text x="90" y="282" class="name">Live Orders</text>
+  <text x="90" y="300" class="note">20 per second</text>
+
+  <!-- Elasticsearch -->
+  <circle cx="260" cy="220" r="90" class="ring"/>
+  <circle cx="260" cy="220" r="46" class="node"/>
+  <g class="icon" transform="translate(260 220)"><path d="M0,-17 L15,-8.5 V8.5 L0,17 L-15,8.5 V-8.5 Z M-15,-8.5 L0,0 L15,-8.5 M0,0 V17"/></g>
+  <text x="260" y="337" class="name">Elasticsearch</text>
+  <text x="260" y="355" class="note">3 million Orders of history</text>
+
+  <!-- Modern -->
+  <text x="420" y="64" class="lane">MODERN</text>
+  <rect x="490" y="30" width="140" height="28" rx="14" fill="#1b1310" stroke="#f3ede9" stroke-opacity="0.4"/>
+  <text x="560" y="49" class="note" style="fill:#f3ede9">Airflow · every minute</text>
+  <circle cx="560" cy="110" r="44" class="node"/>
+  <g class="icon" transform="translate(560 110)"><path d="M-14,-6 H10 L4,-12 M14,6 H-10 L-4,12"/></g>
+  <text x="560" y="172" class="name">SeaTunnel Batch</text>
+  <text x="560" y="190" class="note">re-reads 2 minutes back</text>
+  <circle cx="850" cy="110" r="44" class="node"/>
+  <g class="icon" transform="translate(850 110)"><ellipse cx="0" cy="-11" rx="14" ry="5"/><path d="M-14,-11 V11 C-14,18 14,18 14,11 V-11 M-14,0 C-14,7 14,7 14,0"/></g>
+  <text x="850" y="172" class="name">StarRocks</text>
+  <text x="850" y="190" class="note">newest Order ~32 s old</text>
+
+  <!-- Legacy -->
+  <text x="420" y="398" class="lane">LEGACY</text>
+  <circle cx="560" cy="330" r="44" class="node"/>
+  <g class="icon" transform="translate(560 330)"><circle r="14"/><path d="M0,-8 V0 L6,5"/></g>
+  <text x="560" y="392" class="name">Python cron</text>
+  <text x="560" y="410" class="note">every 5 minutes</text>
+  <circle cx="850" cy="330" r="44" class="node"/>
+  <g class="icon" transform="translate(850 330)"><ellipse cx="0" cy="-11" rx="14" ry="5"/><path d="M-14,-11 V11 C-14,18 14,18 14,11 V-11 M-14,0 C-14,7 14,7 14,0"/></g>
+  <text x="850" y="392" class="name">Postgres</text>
+  <text x="850" y="410" class="note">newest Order ~140 s old</text>
+</svg>
