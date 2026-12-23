@@ -1,4 +1,4 @@
-.PHONY: up down tracer run drill check test replay clean
+.PHONY: up down tracer run drill check test replay clean superset
 
 VOLUME ?= published
 LIVE   ?= 600
@@ -25,6 +25,10 @@ check:         ## Check every Recording in out/ and recordings/
 
 test:          ## Run the tests
 	uv run pytest -q
+
+superset:      ## Optional: start Superset (profile superset) with its starting dashboard on http://localhost:8088
+	docker compose --profile superset up -d --build --wait superset
+	uv run python -m pipeline_demo.superset
 
 replay:        ## Serve the Replay at http://localhost:8000/replay/
 	uv run python -m http.server 8000

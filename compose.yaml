@@ -133,6 +133,28 @@ services:
       elasticsearch:
         condition: service_healthy
 
+  # Optional (ticket 09): Superset connected to StarRocks. Off by default; `make superset`.
+  superset:
+    build:
+      context: .
+      dockerfile: superset/Dockerfile
+    image: pipeline-demo/superset:6.1.0
+    profiles: ["superset"]
+    environment:
+      SUPERSET_SECRET_KEY: local-demo-only-not-a-secret
+      SUPERSET_ADMIN_PASSWORD: admin
+    ports:
+      - "127.0.0.1:8088:8088"   # Superset UI, reach it through an SSH tunnel
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8088/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    depends_on:
+      starrocks:
+        condition: service_healthy
+
 volumes:
   es-data:
   starrocks-data:

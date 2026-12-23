@@ -163,8 +163,10 @@ def job_log(job_id: str | None, limit: int = 40) -> list[str]:
     except Exception:
         lines = []
     if not lines:
+        # the per-job log file inside the server (routingAppender, see seatunnel/Dockerfile)
         try:
-            lines = [l for l in compose("logs", "--no-log-prefix", "seatunnel-server").splitlines() if job_id in l]
+            lines = compose("exec", "-T", "seatunnel-server", "sh", "-c",
+                            f"cat logs/job-{job_id}.log 2>/dev/null || grep -h '{job_id}' logs/*.log").splitlines()
         except Exception:
             lines = []
     keep = [l for l in lines if any(k in l for k in ("Total", "Read Count", "Write Count", "FINISHED", "FAILED",

@@ -2,8 +2,8 @@
   "schema_version": 1,
   "kind": "run",
   "published": true,
-  "started_at": "2026-12-22 17:03:42.120448",
-  "finished_at": "2026-12-22 17:25:37.865791",
+  "started_at": "2026-12-22 23:37:05.206165",
+  "finished_at": "2026-12-23 00:00:38.515202",
   "versions": {
     "seatunnel": "3.1.0",
     "starrocks": "4.2.1",
@@ -11,7 +11,7 @@
     "airflow": "3.4.1",
     "postgres": "17.12"
   },
-  "machine": "Azure Standard_D4as_v4 (4 vCPU, 16 GB), East Asia",
+  "machine": "4 vCPU, 16 GB, Linux x86_64",
   "volume": {
     "funds": 10,
     "history_days": 730,
@@ -22,515 +22,2517 @@
   },
   "overlap_s": 120,
   "timings": {
-    "history_load_s": 157.6,
-    "first_batch_s": 130.3,
-    "legacy_first_copy_s": 181.5
+    "history_load_s": 152.1,
+    "first_batch_s": 130.2,
+    "legacy_first_copy_s": 161.9
   },
   "live": {
-    "inserted": 12000,
-    "updated": 10301,
-    "still_pending": 1699
+    "inserted": 11980,
+    "updated": 10257,
+    "still_pending": 1723,
+    "started_at": "2026-12-22 23:45:19.293931",
+    "ended_at": "2026-12-22 23:55:19.870331"
   },
+  "table_definitions": "CREATE DATABASE IF NOT EXISTS platform;\n\n-- Primary Key tables: a re-copied document replaces its earlier row (ADR 0005).\nCREATE TABLE IF NOT EXISTS platform.orders (\n    order_id     VARCHAR(36)   NOT NULL,\n    investor_id  VARCHAR(16)   NOT NULL,\n    fund_id      VARCHAR(8)    NOT NULL,\n    side         VARCHAR(4)    NOT NULL,\n    units        DECIMAL(18,4) NOT NULL,\n    amount       DECIMAL(18,2) NOT NULL,\n    status       VARCHAR(12)   NOT NULL,\n    created_at   DATETIME      NOT NULL,\n    updated_at   DATETIME      NOT NULL\n)\nPRIMARY KEY (order_id)\nDISTRIBUTED BY HASH (order_id) BUCKETS 8\nPROPERTIES (\"replication_num\" = \"1\");\n\nCREATE TABLE IF NOT EXISTS platform.deposits (\n    deposit_id   VARCHAR(36)   NOT NULL,\n    investor_id  VARCHAR(16)   NOT NULL,\n    amount       DECIMAL(18,2) NOT NULL,\n    created_at   DATETIME      NOT NULL,\n    updated_at   DATETIME      NOT NULL\n)\nPRIMARY KEY (deposit_id)\nDISTRIBUTED BY HASH (deposit_id) BUCKETS 4\nPROPERTIES (\"replication_num\" = \"1\");\n\nCREATE TABLE IF NOT EXISTS platform.fund_prices (\n    price_id     VARCHAR(24)   NOT NULL,\n    fund_id      VARCHAR(8)    NOT NULL,\n    price_date   DATE          NOT NULL,\n    price        DECIMAL(18,4) NOT NULL,\n    updated_at   DATETIME      NOT NULL\n)\nPRIMARY KEY (price_id)\nDISTRIBUTED BY HASH (price_id) BUCKETS 2\nPROPERTIES (\"replication_num\" = \"1\");",
   "batches": [
     {
       "number": 1,
       "window_start": "1970-01-01 00:00:00",
-      "cutoff": "2026-12-22 17:06:00",
-      "started_at": "2026-12-22 17:07:09.049140",
-      "duration_s": 120.568461,
+      "cutoff": "2026-12-22 23:39:00",
+      "started_at": "2026-12-22 23:40:21.386115",
+      "duration_s": 120.562244,
       "outcome": "succeeded",
       "documents_read": 3307300,
       "documents_written": 3307300,
-      "seatunnel_job_id": "1187803529599778817",
-      "note": "SeaTunnel job FINISHED"
+      "seatunnel_job_id": "1187902483242942465",
+      "note": "SeaTunnel job FINISHED",
+      "job_config": {
+        "env": {
+          "job.mode": "BATCH",
+          "parallelism": 1,
+          "job.name": "batch-1"
+        },
+        "source": [
+          {
+            "plugin_name": "Elasticsearch",
+            "hosts": [
+              "http://elasticsearch:9200"
+            ],
+            "index_list": [
+              {
+                "index": "orders",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "1970-01-01 00:00:00.000000",
+                      "lt": "2026-12-22 23:39:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "order_id",
+                  "investor_id",
+                  "fund_id",
+                  "side",
+                  "units",
+                  "amount",
+                  "status",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "deposits",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "1970-01-01 00:00:00.000000",
+                      "lt": "2026-12-22 23:39:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "deposit_id",
+                  "investor_id",
+                  "amount",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "fund_prices",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "1970-01-01 00:00:00.000000",
+                      "lt": "2026-12-22 23:39:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "price_id",
+                  "fund_id",
+                  "price_date",
+                  "price",
+                  "updated_at"
+                ]
+              }
+            ],
+            "scroll_size": 5000
+          }
+        ],
+        "sink": [
+          {
+            "plugin_name": "StarRocks",
+            "nodeUrls": [
+              "127.0.0.1:8030"
+            ],
+            "base-url": "jdbc:mysql://127.0.0.1:9030/",
+            "username": "root",
+            "password": "",
+            "database": "platform",
+            "enable_upsert_delete": true,
+            "batch_max_rows": 50000,
+            "batch_max_bytes": 67108864,
+            "starrocks.config": {
+              "format": "JSON",
+              "strip_outer_array": true
+            }
+          }
+        ]
+      },
+      "log_excerpt": []
     },
     {
       "number": 2,
-      "window_start": "2026-12-22 17:04:00",
-      "cutoff": "2026-12-22 17:09:00",
-      "started_at": "2026-12-22 17:09:11.179739",
-      "duration_s": 3.150703,
+      "window_start": "2026-12-22 23:37:00",
+      "cutoff": "2026-12-22 23:42:00",
+      "started_at": "2026-12-22 23:42:24.210504",
+      "duration_s": 3.159107,
       "outcome": "succeeded",
       "documents_read": 0,
       "documents_written": 0,
-      "seatunnel_job_id": "1187803529599975425",
-      "note": "SeaTunnel job FINISHED"
+      "seatunnel_job_id": "1187902483243139073",
+      "note": "SeaTunnel job FINISHED",
+      "job_config": {
+        "env": {
+          "job.mode": "BATCH",
+          "parallelism": 1,
+          "job.name": "batch-2"
+        },
+        "source": [
+          {
+            "plugin_name": "Elasticsearch",
+            "hosts": [
+              "http://elasticsearch:9200"
+            ],
+            "index_list": [
+              {
+                "index": "orders",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:37:00.000000",
+                      "lt": "2026-12-22 23:42:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "order_id",
+                  "investor_id",
+                  "fund_id",
+                  "side",
+                  "units",
+                  "amount",
+                  "status",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "deposits",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:37:00.000000",
+                      "lt": "2026-12-22 23:42:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "deposit_id",
+                  "investor_id",
+                  "amount",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "fund_prices",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:37:00.000000",
+                      "lt": "2026-12-22 23:42:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "price_id",
+                  "fund_id",
+                  "price_date",
+                  "price",
+                  "updated_at"
+                ]
+              }
+            ],
+            "scroll_size": 5000
+          }
+        ],
+        "sink": [
+          {
+            "plugin_name": "StarRocks",
+            "nodeUrls": [
+              "127.0.0.1:8030"
+            ],
+            "base-url": "jdbc:mysql://127.0.0.1:9030/",
+            "username": "root",
+            "password": "",
+            "database": "platform",
+            "enable_upsert_delete": true,
+            "batch_max_rows": 50000,
+            "batch_max_bytes": 67108864,
+            "starrocks.config": {
+              "format": "JSON",
+              "strip_outer_array": true
+            }
+          }
+        ]
+      },
+      "log_excerpt": []
     },
     {
       "number": 3,
-      "window_start": "2026-12-22 17:07:00",
-      "cutoff": "2026-12-22 17:10:00",
-      "started_at": "2026-12-22 17:10:00.757467",
-      "duration_s": 3.181677,
+      "window_start": "2026-12-22 23:40:00",
+      "cutoff": "2026-12-22 23:43:00",
+      "started_at": "2026-12-22 23:43:01.527226",
+      "duration_s": 3.168452,
       "outcome": "succeeded",
       "documents_read": 0,
       "documents_written": 0,
-      "seatunnel_job_id": "1187803529600172033",
-      "note": "SeaTunnel job FINISHED"
+      "seatunnel_job_id": "1187902483243335681",
+      "note": "SeaTunnel job FINISHED",
+      "job_config": {
+        "env": {
+          "job.mode": "BATCH",
+          "parallelism": 1,
+          "job.name": "batch-3"
+        },
+        "source": [
+          {
+            "plugin_name": "Elasticsearch",
+            "hosts": [
+              "http://elasticsearch:9200"
+            ],
+            "index_list": [
+              {
+                "index": "orders",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:40:00.000000",
+                      "lt": "2026-12-22 23:43:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "order_id",
+                  "investor_id",
+                  "fund_id",
+                  "side",
+                  "units",
+                  "amount",
+                  "status",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "deposits",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:40:00.000000",
+                      "lt": "2026-12-22 23:43:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "deposit_id",
+                  "investor_id",
+                  "amount",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "fund_prices",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:40:00.000000",
+                      "lt": "2026-12-22 23:43:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "price_id",
+                  "fund_id",
+                  "price_date",
+                  "price",
+                  "updated_at"
+                ]
+              }
+            ],
+            "scroll_size": 5000
+          }
+        ],
+        "sink": [
+          {
+            "plugin_name": "StarRocks",
+            "nodeUrls": [
+              "127.0.0.1:8030"
+            ],
+            "base-url": "jdbc:mysql://127.0.0.1:9030/",
+            "username": "root",
+            "password": "",
+            "database": "platform",
+            "enable_upsert_delete": true,
+            "batch_max_rows": 50000,
+            "batch_max_bytes": 67108864,
+            "starrocks.config": {
+              "format": "JSON",
+              "strip_outer_array": true
+            }
+          }
+        ]
+      },
+      "log_excerpt": []
     },
     {
       "number": 4,
-      "window_start": "2026-12-22 17:08:00",
-      "cutoff": "2026-12-22 17:11:00",
-      "started_at": "2026-12-22 17:11:01.072167",
-      "duration_s": 2.544264,
+      "window_start": "2026-12-22 23:41:00",
+      "cutoff": "2026-12-22 23:44:00",
+      "started_at": "2026-12-22 23:44:01.577714",
+      "duration_s": 2.564976,
       "outcome": "succeeded",
       "documents_read": 0,
       "documents_written": 0,
-      "seatunnel_job_id": "1187803529600368641",
-      "note": "SeaTunnel job FINISHED"
+      "seatunnel_job_id": "1187902483243532289",
+      "note": "SeaTunnel job FINISHED",
+      "job_config": {
+        "env": {
+          "job.mode": "BATCH",
+          "parallelism": 1,
+          "job.name": "batch-4"
+        },
+        "source": [
+          {
+            "plugin_name": "Elasticsearch",
+            "hosts": [
+              "http://elasticsearch:9200"
+            ],
+            "index_list": [
+              {
+                "index": "orders",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:41:00.000000",
+                      "lt": "2026-12-22 23:44:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "order_id",
+                  "investor_id",
+                  "fund_id",
+                  "side",
+                  "units",
+                  "amount",
+                  "status",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "deposits",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:41:00.000000",
+                      "lt": "2026-12-22 23:44:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "deposit_id",
+                  "investor_id",
+                  "amount",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "fund_prices",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:41:00.000000",
+                      "lt": "2026-12-22 23:44:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "price_id",
+                  "fund_id",
+                  "price_date",
+                  "price",
+                  "updated_at"
+                ]
+              }
+            ],
+            "scroll_size": 5000
+          }
+        ],
+        "sink": [
+          {
+            "plugin_name": "StarRocks",
+            "nodeUrls": [
+              "127.0.0.1:8030"
+            ],
+            "base-url": "jdbc:mysql://127.0.0.1:9030/",
+            "username": "root",
+            "password": "",
+            "database": "platform",
+            "enable_upsert_delete": true,
+            "batch_max_rows": 50000,
+            "batch_max_bytes": 67108864,
+            "starrocks.config": {
+              "format": "JSON",
+              "strip_outer_array": true
+            }
+          }
+        ]
+      },
+      "log_excerpt": []
     },
     {
       "number": 5,
-      "window_start": "2026-12-22 17:09:00",
-      "cutoff": "2026-12-22 17:12:00",
-      "started_at": "2026-12-22 17:12:00.486458",
-      "duration_s": 2.526416,
+      "window_start": "2026-12-22 23:42:00",
+      "cutoff": "2026-12-22 23:45:00",
+      "started_at": "2026-12-22 23:45:00.448392",
+      "duration_s": 2.526506,
       "outcome": "succeeded",
       "documents_read": 0,
       "documents_written": 0,
-      "seatunnel_job_id": "1187803529600565249",
-      "note": "SeaTunnel job FINISHED"
+      "seatunnel_job_id": "1187902483243728897",
+      "note": "SeaTunnel job FINISHED",
+      "job_config": {
+        "env": {
+          "job.mode": "BATCH",
+          "parallelism": 1,
+          "job.name": "batch-5"
+        },
+        "source": [
+          {
+            "plugin_name": "Elasticsearch",
+            "hosts": [
+              "http://elasticsearch:9200"
+            ],
+            "index_list": [
+              {
+                "index": "orders",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:42:00.000000",
+                      "lt": "2026-12-22 23:45:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "order_id",
+                  "investor_id",
+                  "fund_id",
+                  "side",
+                  "units",
+                  "amount",
+                  "status",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "deposits",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:42:00.000000",
+                      "lt": "2026-12-22 23:45:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "deposit_id",
+                  "investor_id",
+                  "amount",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "fund_prices",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:42:00.000000",
+                      "lt": "2026-12-22 23:45:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "price_id",
+                  "fund_id",
+                  "price_date",
+                  "price",
+                  "updated_at"
+                ]
+              }
+            ],
+            "scroll_size": 5000
+          }
+        ],
+        "sink": [
+          {
+            "plugin_name": "StarRocks",
+            "nodeUrls": [
+              "127.0.0.1:8030"
+            ],
+            "base-url": "jdbc:mysql://127.0.0.1:9030/",
+            "username": "root",
+            "password": "",
+            "database": "platform",
+            "enable_upsert_delete": true,
+            "batch_max_rows": 50000,
+            "batch_max_bytes": 67108864,
+            "starrocks.config": {
+              "format": "JSON",
+              "strip_outer_array": true
+            }
+          }
+        ]
+      },
+      "log_excerpt": []
     },
     {
       "number": 6,
-      "window_start": "2026-12-22 17:10:00",
-      "cutoff": "2026-12-22 17:13:00",
-      "started_at": "2026-12-22 17:13:00.779953",
-      "duration_s": 2.404385,
+      "window_start": "2026-12-22 23:43:00",
+      "cutoff": "2026-12-22 23:46:00",
+      "started_at": "2026-12-22 23:46:01.814446",
+      "duration_s": 2.460418,
       "outcome": "succeeded",
-      "documents_read": 675,
-      "documents_written": 675,
-      "seatunnel_job_id": "1187803529600761857",
-      "note": "SeaTunnel job FINISHED"
+      "documents_read": 807,
+      "documents_written": 807,
+      "seatunnel_job_id": "1187902483243925505",
+      "note": "SeaTunnel job FINISHED",
+      "job_config": {
+        "env": {
+          "job.mode": "BATCH",
+          "parallelism": 1,
+          "job.name": "batch-6"
+        },
+        "source": [
+          {
+            "plugin_name": "Elasticsearch",
+            "hosts": [
+              "http://elasticsearch:9200"
+            ],
+            "index_list": [
+              {
+                "index": "orders",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:43:00.000000",
+                      "lt": "2026-12-22 23:46:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "order_id",
+                  "investor_id",
+                  "fund_id",
+                  "side",
+                  "units",
+                  "amount",
+                  "status",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "deposits",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:43:00.000000",
+                      "lt": "2026-12-22 23:46:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "deposit_id",
+                  "investor_id",
+                  "amount",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "fund_prices",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:43:00.000000",
+                      "lt": "2026-12-22 23:46:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "price_id",
+                  "fund_id",
+                  "price_date",
+                  "price",
+                  "updated_at"
+                ]
+              }
+            ],
+            "scroll_size": 5000
+          }
+        ],
+        "sink": [
+          {
+            "plugin_name": "StarRocks",
+            "nodeUrls": [
+              "127.0.0.1:8030"
+            ],
+            "base-url": "jdbc:mysql://127.0.0.1:9030/",
+            "username": "root",
+            "password": "",
+            "database": "platform",
+            "enable_upsert_delete": true,
+            "batch_max_rows": 50000,
+            "batch_max_bytes": 67108864,
+            "starrocks.config": {
+              "format": "JSON",
+              "strip_outer_array": true
+            }
+          }
+        ]
+      },
+      "log_excerpt": []
     },
     {
       "number": 7,
-      "window_start": "2026-12-22 17:11:00",
-      "cutoff": "2026-12-22 17:14:00",
-      "started_at": "2026-12-22 17:14:00.874392",
-      "duration_s": 5.444275,
+      "window_start": "2026-12-22 23:44:00",
+      "cutoff": "2026-12-22 23:47:00",
+      "started_at": "2026-12-22 23:47:00.442775",
+      "duration_s": 2.449066,
       "outcome": "succeeded",
-      "documents_read": 1845,
-      "documents_written": 1845,
-      "seatunnel_job_id": "1187803529600958465",
-      "note": "SeaTunnel job FINISHED"
+      "documents_read": 1975,
+      "documents_written": 1975,
+      "seatunnel_job_id": "1187902483244122113",
+      "note": "SeaTunnel job FINISHED",
+      "job_config": {
+        "env": {
+          "job.mode": "BATCH",
+          "parallelism": 1,
+          "job.name": "batch-7"
+        },
+        "source": [
+          {
+            "plugin_name": "Elasticsearch",
+            "hosts": [
+              "http://elasticsearch:9200"
+            ],
+            "index_list": [
+              {
+                "index": "orders",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:44:00.000000",
+                      "lt": "2026-12-22 23:47:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "order_id",
+                  "investor_id",
+                  "fund_id",
+                  "side",
+                  "units",
+                  "amount",
+                  "status",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "deposits",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:44:00.000000",
+                      "lt": "2026-12-22 23:47:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "deposit_id",
+                  "investor_id",
+                  "amount",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "fund_prices",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:44:00.000000",
+                      "lt": "2026-12-22 23:47:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "price_id",
+                  "fund_id",
+                  "price_date",
+                  "price",
+                  "updated_at"
+                ]
+              }
+            ],
+            "scroll_size": 5000
+          }
+        ],
+        "sink": [
+          {
+            "plugin_name": "StarRocks",
+            "nodeUrls": [
+              "127.0.0.1:8030"
+            ],
+            "base-url": "jdbc:mysql://127.0.0.1:9030/",
+            "username": "root",
+            "password": "",
+            "database": "platform",
+            "enable_upsert_delete": true,
+            "batch_max_rows": 50000,
+            "batch_max_bytes": 67108864,
+            "starrocks.config": {
+              "format": "JSON",
+              "strip_outer_array": true
+            }
+          }
+        ]
+      },
+      "log_excerpt": []
     },
     {
       "number": 8,
-      "window_start": "2026-12-22 17:12:00",
-      "cutoff": "2026-12-22 17:15:00",
-      "started_at": "2026-12-22 17:15:00.689844",
-      "duration_s": 2.42047,
+      "window_start": "2026-12-22 23:45:00",
+      "cutoff": "2026-12-22 23:48:00",
+      "started_at": "2026-12-22 23:48:00.769730",
+      "duration_s": 2.44068,
       "outcome": "succeeded",
-      "documents_read": 3016,
-      "documents_written": 3016,
-      "seatunnel_job_id": "1187803529601155073",
-      "note": "SeaTunnel job FINISHED"
+      "documents_read": 3166,
+      "documents_written": 3166,
+      "seatunnel_job_id": "1187902483244318721",
+      "note": "SeaTunnel job FINISHED",
+      "job_config": {
+        "env": {
+          "job.mode": "BATCH",
+          "parallelism": 1,
+          "job.name": "batch-8"
+        },
+        "source": [
+          {
+            "plugin_name": "Elasticsearch",
+            "hosts": [
+              "http://elasticsearch:9200"
+            ],
+            "index_list": [
+              {
+                "index": "orders",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:45:00.000000",
+                      "lt": "2026-12-22 23:48:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "order_id",
+                  "investor_id",
+                  "fund_id",
+                  "side",
+                  "units",
+                  "amount",
+                  "status",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "deposits",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:45:00.000000",
+                      "lt": "2026-12-22 23:48:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "deposit_id",
+                  "investor_id",
+                  "amount",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "fund_prices",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:45:00.000000",
+                      "lt": "2026-12-22 23:48:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "price_id",
+                  "fund_id",
+                  "price_date",
+                  "price",
+                  "updated_at"
+                ]
+              }
+            ],
+            "scroll_size": 5000
+          }
+        ],
+        "sink": [
+          {
+            "plugin_name": "StarRocks",
+            "nodeUrls": [
+              "127.0.0.1:8030"
+            ],
+            "base-url": "jdbc:mysql://127.0.0.1:9030/",
+            "username": "root",
+            "password": "",
+            "database": "platform",
+            "enable_upsert_delete": true,
+            "batch_max_rows": 50000,
+            "batch_max_bytes": 67108864,
+            "starrocks.config": {
+              "format": "JSON",
+              "strip_outer_array": true
+            }
+          }
+        ]
+      },
+      "log_excerpt": []
     },
     {
       "number": 9,
-      "window_start": "2026-12-22 17:13:00",
-      "cutoff": "2026-12-22 17:16:00",
-      "started_at": "2026-12-22 17:16:00.788194",
-      "duration_s": 2.441236,
+      "window_start": "2026-12-22 23:46:00",
+      "cutoff": "2026-12-22 23:49:00",
+      "started_at": "2026-12-22 23:49:01.182732",
+      "duration_s": 2.381854,
       "outcome": "succeeded",
-      "documents_read": 4188,
-      "documents_written": 4188,
-      "seatunnel_job_id": "1187803529601351681",
-      "note": "SeaTunnel job FINISHED"
+      "documents_read": 4308,
+      "documents_written": 4308,
+      "seatunnel_job_id": "1187902483244515329",
+      "note": "SeaTunnel job FINISHED",
+      "job_config": {
+        "env": {
+          "job.mode": "BATCH",
+          "parallelism": 1,
+          "job.name": "batch-9"
+        },
+        "source": [
+          {
+            "plugin_name": "Elasticsearch",
+            "hosts": [
+              "http://elasticsearch:9200"
+            ],
+            "index_list": [
+              {
+                "index": "orders",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:46:00.000000",
+                      "lt": "2026-12-22 23:49:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "order_id",
+                  "investor_id",
+                  "fund_id",
+                  "side",
+                  "units",
+                  "amount",
+                  "status",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "deposits",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:46:00.000000",
+                      "lt": "2026-12-22 23:49:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "deposit_id",
+                  "investor_id",
+                  "amount",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "fund_prices",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:46:00.000000",
+                      "lt": "2026-12-22 23:49:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "price_id",
+                  "fund_id",
+                  "price_date",
+                  "price",
+                  "updated_at"
+                ]
+              }
+            ],
+            "scroll_size": 5000
+          }
+        ],
+        "sink": [
+          {
+            "plugin_name": "StarRocks",
+            "nodeUrls": [
+              "127.0.0.1:8030"
+            ],
+            "base-url": "jdbc:mysql://127.0.0.1:9030/",
+            "username": "root",
+            "password": "",
+            "database": "platform",
+            "enable_upsert_delete": true,
+            "batch_max_rows": 50000,
+            "batch_max_bytes": 67108864,
+            "starrocks.config": {
+              "format": "JSON",
+              "strip_outer_array": true
+            }
+          }
+        ]
+      },
+      "log_excerpt": []
     },
     {
       "number": 10,
-      "window_start": "2026-12-22 17:14:00",
-      "cutoff": "2026-12-22 17:17:00",
-      "started_at": "2026-12-22 17:17:00.945541",
-      "duration_s": 2.402576,
+      "window_start": "2026-12-22 23:47:00",
+      "cutoff": "2026-12-22 23:50:00",
+      "started_at": "2026-12-22 23:50:00.701214",
+      "duration_s": 2.435464,
       "outcome": "succeeded",
-      "documents_read": 5006,
-      "documents_written": 5006,
-      "seatunnel_job_id": "1187803529601548289",
-      "note": "SeaTunnel job FINISHED"
+      "documents_read": 5095,
+      "documents_written": 5095,
+      "seatunnel_job_id": "1187902483244711937",
+      "note": "SeaTunnel job FINISHED",
+      "job_config": {
+        "env": {
+          "job.mode": "BATCH",
+          "parallelism": 1,
+          "job.name": "batch-10"
+        },
+        "source": [
+          {
+            "plugin_name": "Elasticsearch",
+            "hosts": [
+              "http://elasticsearch:9200"
+            ],
+            "index_list": [
+              {
+                "index": "orders",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:47:00.000000",
+                      "lt": "2026-12-22 23:50:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "order_id",
+                  "investor_id",
+                  "fund_id",
+                  "side",
+                  "units",
+                  "amount",
+                  "status",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "deposits",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:47:00.000000",
+                      "lt": "2026-12-22 23:50:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "deposit_id",
+                  "investor_id",
+                  "amount",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "fund_prices",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:47:00.000000",
+                      "lt": "2026-12-22 23:50:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "price_id",
+                  "fund_id",
+                  "price_date",
+                  "price",
+                  "updated_at"
+                ]
+              }
+            ],
+            "scroll_size": 5000
+          }
+        ],
+        "sink": [
+          {
+            "plugin_name": "StarRocks",
+            "nodeUrls": [
+              "127.0.0.1:8030"
+            ],
+            "base-url": "jdbc:mysql://127.0.0.1:9030/",
+            "username": "root",
+            "password": "",
+            "database": "platform",
+            "enable_upsert_delete": true,
+            "batch_max_rows": 50000,
+            "batch_max_bytes": 67108864,
+            "starrocks.config": {
+              "format": "JSON",
+              "strip_outer_array": true
+            }
+          }
+        ]
+      },
+      "log_excerpt": []
     },
     {
       "number": 11,
-      "window_start": "2026-12-22 17:15:00",
-      "cutoff": "2026-12-22 17:18:00",
-      "started_at": "2026-12-22 17:18:01.202039",
-      "duration_s": 2.409133,
+      "window_start": "2026-12-22 23:48:00",
+      "cutoff": "2026-12-22 23:51:00",
+      "started_at": "2026-12-22 23:51:01.133117",
+      "duration_s": 2.382729,
       "outcome": "succeeded",
-      "documents_read": 5253,
-      "documents_written": 5253,
-      "seatunnel_job_id": "1187806262587293697",
-      "note": "SeaTunnel job FINISHED"
+      "documents_read": 5252,
+      "documents_written": 5252,
+      "seatunnel_job_id": "1187905164002983937",
+      "note": "SeaTunnel job FINISHED",
+      "job_config": {
+        "env": {
+          "job.mode": "BATCH",
+          "parallelism": 1,
+          "job.name": "batch-11"
+        },
+        "source": [
+          {
+            "plugin_name": "Elasticsearch",
+            "hosts": [
+              "http://elasticsearch:9200"
+            ],
+            "index_list": [
+              {
+                "index": "orders",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:48:00.000000",
+                      "lt": "2026-12-22 23:51:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "order_id",
+                  "investor_id",
+                  "fund_id",
+                  "side",
+                  "units",
+                  "amount",
+                  "status",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "deposits",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:48:00.000000",
+                      "lt": "2026-12-22 23:51:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "deposit_id",
+                  "investor_id",
+                  "amount",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "fund_prices",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:48:00.000000",
+                      "lt": "2026-12-22 23:51:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "price_id",
+                  "fund_id",
+                  "price_date",
+                  "price",
+                  "updated_at"
+                ]
+              }
+            ],
+            "scroll_size": 5000
+          }
+        ],
+        "sink": [
+          {
+            "plugin_name": "StarRocks",
+            "nodeUrls": [
+              "127.0.0.1:8030"
+            ],
+            "base-url": "jdbc:mysql://127.0.0.1:9030/",
+            "username": "root",
+            "password": "",
+            "database": "platform",
+            "enable_upsert_delete": true,
+            "batch_max_rows": 50000,
+            "batch_max_bytes": 67108864,
+            "starrocks.config": {
+              "format": "JSON",
+              "strip_outer_array": true
+            }
+          }
+        ]
+      },
+      "log_excerpt": []
     },
     {
       "number": 12,
-      "window_start": "2026-12-22 17:16:00",
-      "cutoff": "2026-12-22 17:19:00",
-      "started_at": "2026-12-22 17:19:01.382052",
-      "duration_s": 2.377854,
+      "window_start": "2026-12-22 23:49:00",
+      "cutoff": "2026-12-22 23:52:00",
+      "started_at": "2026-12-22 23:52:00.366870",
+      "duration_s": 2.375881,
       "outcome": "succeeded",
-      "documents_read": 5227,
-      "documents_written": 5227,
-      "seatunnel_job_id": "1187806262587490305",
-      "note": "SeaTunnel job FINISHED"
+      "documents_read": 5273,
+      "documents_written": 5273,
+      "seatunnel_job_id": "1187905164003180545",
+      "note": "SeaTunnel job FINISHED",
+      "job_config": {
+        "env": {
+          "job.mode": "BATCH",
+          "parallelism": 1,
+          "job.name": "batch-12"
+        },
+        "source": [
+          {
+            "plugin_name": "Elasticsearch",
+            "hosts": [
+              "http://elasticsearch:9200"
+            ],
+            "index_list": [
+              {
+                "index": "orders",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:49:00.000000",
+                      "lt": "2026-12-22 23:52:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "order_id",
+                  "investor_id",
+                  "fund_id",
+                  "side",
+                  "units",
+                  "amount",
+                  "status",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "deposits",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:49:00.000000",
+                      "lt": "2026-12-22 23:52:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "deposit_id",
+                  "investor_id",
+                  "amount",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "fund_prices",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:49:00.000000",
+                      "lt": "2026-12-22 23:52:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "price_id",
+                  "fund_id",
+                  "price_date",
+                  "price",
+                  "updated_at"
+                ]
+              }
+            ],
+            "scroll_size": 5000
+          }
+        ],
+        "sink": [
+          {
+            "plugin_name": "StarRocks",
+            "nodeUrls": [
+              "127.0.0.1:8030"
+            ],
+            "base-url": "jdbc:mysql://127.0.0.1:9030/",
+            "username": "root",
+            "password": "",
+            "database": "platform",
+            "enable_upsert_delete": true,
+            "batch_max_rows": 50000,
+            "batch_max_bytes": 67108864,
+            "starrocks.config": {
+              "format": "JSON",
+              "strip_outer_array": true
+            }
+          }
+        ]
+      },
+      "log_excerpt": []
     },
     {
       "number": 13,
-      "window_start": "2026-12-22 17:17:00",
-      "cutoff": "2026-12-22 17:20:00",
-      "started_at": "2026-12-22 17:20:00.671692",
-      "duration_s": 3.385551,
+      "window_start": "2026-12-22 23:50:00",
+      "cutoff": "2026-12-22 23:53:00",
+      "started_at": "2026-12-22 23:53:00.606664",
+      "duration_s": 3.392571,
       "outcome": "succeeded",
       "documents_read": 5228,
       "documents_written": 5228,
-      "seatunnel_job_id": "1187806262587686913",
-      "note": "SeaTunnel job FINISHED"
+      "seatunnel_job_id": "1187905164003377153",
+      "note": "SeaTunnel job FINISHED",
+      "job_config": {
+        "env": {
+          "job.mode": "BATCH",
+          "parallelism": 1,
+          "job.name": "batch-13"
+        },
+        "source": [
+          {
+            "plugin_name": "Elasticsearch",
+            "hosts": [
+              "http://elasticsearch:9200"
+            ],
+            "index_list": [
+              {
+                "index": "orders",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:50:00.000000",
+                      "lt": "2026-12-22 23:53:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "order_id",
+                  "investor_id",
+                  "fund_id",
+                  "side",
+                  "units",
+                  "amount",
+                  "status",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "deposits",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:50:00.000000",
+                      "lt": "2026-12-22 23:53:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "deposit_id",
+                  "investor_id",
+                  "amount",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "fund_prices",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:50:00.000000",
+                      "lt": "2026-12-22 23:53:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "price_id",
+                  "fund_id",
+                  "price_date",
+                  "price",
+                  "updated_at"
+                ]
+              }
+            ],
+            "scroll_size": 5000
+          }
+        ],
+        "sink": [
+          {
+            "plugin_name": "StarRocks",
+            "nodeUrls": [
+              "127.0.0.1:8030"
+            ],
+            "base-url": "jdbc:mysql://127.0.0.1:9030/",
+            "username": "root",
+            "password": "",
+            "database": "platform",
+            "enable_upsert_delete": true,
+            "batch_max_rows": 50000,
+            "batch_max_bytes": 67108864,
+            "starrocks.config": {
+              "format": "JSON",
+              "strip_outer_array": true
+            }
+          }
+        ]
+      },
+      "log_excerpt": []
     },
     {
       "number": 14,
-      "window_start": "2026-12-22 17:18:00",
-      "cutoff": "2026-12-22 17:21:00",
-      "started_at": "2026-12-22 17:21:00.698012",
-      "duration_s": 2.406007,
+      "window_start": "2026-12-22 23:51:00",
+      "cutoff": "2026-12-22 23:54:00",
+      "started_at": "2026-12-22 23:54:00.755578",
+      "duration_s": 2.385626,
       "outcome": "succeeded",
-      "documents_read": 5239,
-      "documents_written": 5239,
-      "seatunnel_job_id": "1187806262587883521",
-      "note": "SeaTunnel job FINISHED"
+      "documents_read": 5277,
+      "documents_written": 5277,
+      "seatunnel_job_id": "1187905164003573761",
+      "note": "SeaTunnel job FINISHED",
+      "job_config": {
+        "env": {
+          "job.mode": "BATCH",
+          "parallelism": 1,
+          "job.name": "batch-14"
+        },
+        "source": [
+          {
+            "plugin_name": "Elasticsearch",
+            "hosts": [
+              "http://elasticsearch:9200"
+            ],
+            "index_list": [
+              {
+                "index": "orders",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:51:00.000000",
+                      "lt": "2026-12-22 23:54:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "order_id",
+                  "investor_id",
+                  "fund_id",
+                  "side",
+                  "units",
+                  "amount",
+                  "status",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "deposits",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:51:00.000000",
+                      "lt": "2026-12-22 23:54:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "deposit_id",
+                  "investor_id",
+                  "amount",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "fund_prices",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:51:00.000000",
+                      "lt": "2026-12-22 23:54:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "price_id",
+                  "fund_id",
+                  "price_date",
+                  "price",
+                  "updated_at"
+                ]
+              }
+            ],
+            "scroll_size": 5000
+          }
+        ],
+        "sink": [
+          {
+            "plugin_name": "StarRocks",
+            "nodeUrls": [
+              "127.0.0.1:8030"
+            ],
+            "base-url": "jdbc:mysql://127.0.0.1:9030/",
+            "username": "root",
+            "password": "",
+            "database": "platform",
+            "enable_upsert_delete": true,
+            "batch_max_rows": 50000,
+            "batch_max_bytes": 67108864,
+            "starrocks.config": {
+              "format": "JSON",
+              "strip_outer_array": true
+            }
+          }
+        ]
+      },
+      "log_excerpt": []
     },
     {
       "number": 15,
-      "window_start": "2026-12-22 17:19:00",
-      "cutoff": "2026-12-22 17:22:00",
-      "started_at": "2026-12-22 17:22:00.885957",
-      "duration_s": 2.437673,
+      "window_start": "2026-12-22 23:52:00",
+      "cutoff": "2026-12-22 23:55:00",
+      "started_at": "2026-12-22 23:55:00.987657",
+      "duration_s": 2.414317,
       "outcome": "succeeded",
-      "documents_read": 5260,
-      "documents_written": 5260,
-      "seatunnel_job_id": "1187806262588080129",
-      "note": "SeaTunnel job FINISHED"
+      "documents_read": 5293,
+      "documents_written": 5293,
+      "seatunnel_job_id": "1187905164003770369",
+      "note": "SeaTunnel job FINISHED",
+      "job_config": {
+        "env": {
+          "job.mode": "BATCH",
+          "parallelism": 1,
+          "job.name": "batch-15"
+        },
+        "source": [
+          {
+            "plugin_name": "Elasticsearch",
+            "hosts": [
+              "http://elasticsearch:9200"
+            ],
+            "index_list": [
+              {
+                "index": "orders",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:52:00.000000",
+                      "lt": "2026-12-22 23:55:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "order_id",
+                  "investor_id",
+                  "fund_id",
+                  "side",
+                  "units",
+                  "amount",
+                  "status",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "deposits",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:52:00.000000",
+                      "lt": "2026-12-22 23:55:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "deposit_id",
+                  "investor_id",
+                  "amount",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "fund_prices",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:52:00.000000",
+                      "lt": "2026-12-22 23:55:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "price_id",
+                  "fund_id",
+                  "price_date",
+                  "price",
+                  "updated_at"
+                ]
+              }
+            ],
+            "scroll_size": 5000
+          }
+        ],
+        "sink": [
+          {
+            "plugin_name": "StarRocks",
+            "nodeUrls": [
+              "127.0.0.1:8030"
+            ],
+            "base-url": "jdbc:mysql://127.0.0.1:9030/",
+            "username": "root",
+            "password": "",
+            "database": "platform",
+            "enable_upsert_delete": true,
+            "batch_max_rows": 50000,
+            "batch_max_bytes": 67108864,
+            "starrocks.config": {
+              "format": "JSON",
+              "strip_outer_array": true
+            }
+          }
+        ]
+      },
+      "log_excerpt": []
     },
     {
       "number": 16,
-      "window_start": "2026-12-22 17:20:00",
-      "cutoff": "2026-12-22 17:23:00",
-      "started_at": "2026-12-22 17:23:01.076713",
-      "duration_s": 2.365884,
+      "window_start": "2026-12-22 23:53:00",
+      "cutoff": "2026-12-22 23:56:00",
+      "started_at": "2026-12-22 23:56:01.071408",
+      "duration_s": 2.36333,
       "outcome": "succeeded",
-      "documents_read": 4651,
-      "documents_written": 4651,
-      "seatunnel_job_id": "1187806262588276737",
-      "note": "SeaTunnel job FINISHED"
+      "documents_read": 4467,
+      "documents_written": 4467,
+      "seatunnel_job_id": "1187905164003966977",
+      "note": "SeaTunnel job FINISHED",
+      "job_config": {
+        "env": {
+          "job.mode": "BATCH",
+          "parallelism": 1,
+          "job.name": "batch-16"
+        },
+        "source": [
+          {
+            "plugin_name": "Elasticsearch",
+            "hosts": [
+              "http://elasticsearch:9200"
+            ],
+            "index_list": [
+              {
+                "index": "orders",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:53:00.000000",
+                      "lt": "2026-12-22 23:56:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "order_id",
+                  "investor_id",
+                  "fund_id",
+                  "side",
+                  "units",
+                  "amount",
+                  "status",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "deposits",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:53:00.000000",
+                      "lt": "2026-12-22 23:56:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "deposit_id",
+                  "investor_id",
+                  "amount",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "fund_prices",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:53:00.000000",
+                      "lt": "2026-12-22 23:56:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "price_id",
+                  "fund_id",
+                  "price_date",
+                  "price",
+                  "updated_at"
+                ]
+              }
+            ],
+            "scroll_size": 5000
+          }
+        ],
+        "sink": [
+          {
+            "plugin_name": "StarRocks",
+            "nodeUrls": [
+              "127.0.0.1:8030"
+            ],
+            "base-url": "jdbc:mysql://127.0.0.1:9030/",
+            "username": "root",
+            "password": "",
+            "database": "platform",
+            "enable_upsert_delete": true,
+            "batch_max_rows": 50000,
+            "batch_max_bytes": 67108864,
+            "starrocks.config": {
+              "format": "JSON",
+              "strip_outer_array": true
+            }
+          }
+        ]
+      },
+      "log_excerpt": []
     },
     {
       "number": 17,
-      "window_start": "2026-12-22 17:21:00",
-      "cutoff": "2026-12-22 17:24:00",
-      "started_at": "2026-12-22 17:24:00.460128",
-      "duration_s": 2.368923,
+      "window_start": "2026-12-22 23:54:00",
+      "cutoff": "2026-12-22 23:57:00",
+      "started_at": "2026-12-22 23:57:01.258757",
+      "duration_s": 2.37149,
       "outcome": "succeeded",
-      "documents_read": 3116,
-      "documents_written": 3116,
-      "seatunnel_job_id": "1187806262588473345",
-      "note": "SeaTunnel job FINISHED"
+      "documents_read": 2867,
+      "documents_written": 2867,
+      "seatunnel_job_id": "1187905164004163585",
+      "note": "SeaTunnel job FINISHED",
+      "job_config": {
+        "env": {
+          "job.mode": "BATCH",
+          "parallelism": 1,
+          "job.name": "batch-17"
+        },
+        "source": [
+          {
+            "plugin_name": "Elasticsearch",
+            "hosts": [
+              "http://elasticsearch:9200"
+            ],
+            "index_list": [
+              {
+                "index": "orders",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:54:00.000000",
+                      "lt": "2026-12-22 23:57:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "order_id",
+                  "investor_id",
+                  "fund_id",
+                  "side",
+                  "units",
+                  "amount",
+                  "status",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "deposits",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:54:00.000000",
+                      "lt": "2026-12-22 23:57:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "deposit_id",
+                  "investor_id",
+                  "amount",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "fund_prices",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:54:00.000000",
+                      "lt": "2026-12-22 23:57:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "price_id",
+                  "fund_id",
+                  "price_date",
+                  "price",
+                  "updated_at"
+                ]
+              }
+            ],
+            "scroll_size": 5000
+          }
+        ],
+        "sink": [
+          {
+            "plugin_name": "StarRocks",
+            "nodeUrls": [
+              "127.0.0.1:8030"
+            ],
+            "base-url": "jdbc:mysql://127.0.0.1:9030/",
+            "username": "root",
+            "password": "",
+            "database": "platform",
+            "enable_upsert_delete": true,
+            "batch_max_rows": 50000,
+            "batch_max_bytes": 67108864,
+            "starrocks.config": {
+              "format": "JSON",
+              "strip_outer_array": true
+            }
+          }
+        ]
+      },
+      "log_excerpt": []
     },
     {
       "number": 18,
-      "window_start": "2026-12-22 17:22:00",
-      "cutoff": "2026-12-22 17:25:00",
-      "started_at": "2026-12-22 17:25:00.814528",
-      "duration_s": 2.365528,
+      "window_start": "2026-12-22 23:55:00",
+      "cutoff": "2026-12-22 23:58:00",
+      "started_at": "2026-12-22 23:58:00.408329",
+      "duration_s": 2.375223,
       "outcome": "succeeded",
-      "documents_read": 1067,
-      "documents_written": 1067,
-      "seatunnel_job_id": "1187806262588669953",
-      "note": "SeaTunnel job FINISHED"
+      "documents_read": 748,
+      "documents_written": 748,
+      "seatunnel_job_id": "1187905164004360193",
+      "note": "SeaTunnel job FINISHED",
+      "job_config": {
+        "env": {
+          "job.mode": "BATCH",
+          "parallelism": 1,
+          "job.name": "batch-18"
+        },
+        "source": [
+          {
+            "plugin_name": "Elasticsearch",
+            "hosts": [
+              "http://elasticsearch:9200"
+            ],
+            "index_list": [
+              {
+                "index": "orders",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:55:00.000000",
+                      "lt": "2026-12-22 23:58:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "order_id",
+                  "investor_id",
+                  "fund_id",
+                  "side",
+                  "units",
+                  "amount",
+                  "status",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "deposits",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:55:00.000000",
+                      "lt": "2026-12-22 23:58:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "deposit_id",
+                  "investor_id",
+                  "amount",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "fund_prices",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:55:00.000000",
+                      "lt": "2026-12-22 23:58:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "price_id",
+                  "fund_id",
+                  "price_date",
+                  "price",
+                  "updated_at"
+                ]
+              }
+            ],
+            "scroll_size": 5000
+          }
+        ],
+        "sink": [
+          {
+            "plugin_name": "StarRocks",
+            "nodeUrls": [
+              "127.0.0.1:8030"
+            ],
+            "base-url": "jdbc:mysql://127.0.0.1:9030/",
+            "username": "root",
+            "password": "",
+            "database": "platform",
+            "enable_upsert_delete": true,
+            "batch_max_rows": 50000,
+            "batch_max_bytes": 67108864,
+            "starrocks.config": {
+              "format": "JSON",
+              "strip_outer_array": true
+            }
+          }
+        ]
+      },
+      "log_excerpt": []
+    },
+    {
+      "number": 19,
+      "window_start": "2026-12-22 23:56:00",
+      "cutoff": "2026-12-22 23:59:00",
+      "started_at": "2026-12-22 23:59:00.574184",
+      "duration_s": 2.392448,
+      "outcome": "succeeded",
+      "documents_read": 0,
+      "documents_written": 0,
+      "seatunnel_job_id": "1187905164004556801",
+      "note": "SeaTunnel job FINISHED",
+      "job_config": {
+        "env": {
+          "job.mode": "BATCH",
+          "parallelism": 1,
+          "job.name": "batch-19"
+        },
+        "source": [
+          {
+            "plugin_name": "Elasticsearch",
+            "hosts": [
+              "http://elasticsearch:9200"
+            ],
+            "index_list": [
+              {
+                "index": "orders",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:56:00.000000",
+                      "lt": "2026-12-22 23:59:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "order_id",
+                  "investor_id",
+                  "fund_id",
+                  "side",
+                  "units",
+                  "amount",
+                  "status",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "deposits",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:56:00.000000",
+                      "lt": "2026-12-22 23:59:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "deposit_id",
+                  "investor_id",
+                  "amount",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "fund_prices",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:56:00.000000",
+                      "lt": "2026-12-22 23:59:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "price_id",
+                  "fund_id",
+                  "price_date",
+                  "price",
+                  "updated_at"
+                ]
+              }
+            ],
+            "scroll_size": 5000
+          }
+        ],
+        "sink": [
+          {
+            "plugin_name": "StarRocks",
+            "nodeUrls": [
+              "127.0.0.1:8030"
+            ],
+            "base-url": "jdbc:mysql://127.0.0.1:9030/",
+            "username": "root",
+            "password": "",
+            "database": "platform",
+            "enable_upsert_delete": true,
+            "batch_max_rows": 50000,
+            "batch_max_bytes": 67108864,
+            "starrocks.config": {
+              "format": "JSON",
+              "strip_outer_array": true
+            }
+          }
+        ]
+      },
+      "log_excerpt": []
+    },
+    {
+      "number": 20,
+      "window_start": "2026-12-22 23:57:00",
+      "cutoff": "2026-12-23 00:00:00",
+      "started_at": "2026-12-23 00:00:00.768286",
+      "duration_s": 2.460811,
+      "outcome": "succeeded",
+      "documents_read": 0,
+      "documents_written": 0,
+      "seatunnel_job_id": "1187905164004753409",
+      "note": "SeaTunnel job FINISHED",
+      "job_config": {
+        "env": {
+          "job.mode": "BATCH",
+          "parallelism": 1,
+          "job.name": "batch-20"
+        },
+        "source": [
+          {
+            "plugin_name": "Elasticsearch",
+            "hosts": [
+              "http://elasticsearch:9200"
+            ],
+            "index_list": [
+              {
+                "index": "orders",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:57:00.000000",
+                      "lt": "2026-12-23 00:00:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "order_id",
+                  "investor_id",
+                  "fund_id",
+                  "side",
+                  "units",
+                  "amount",
+                  "status",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "deposits",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:57:00.000000",
+                      "lt": "2026-12-23 00:00:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "deposit_id",
+                  "investor_id",
+                  "amount",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "index": "fund_prices",
+                "query": {
+                  "range": {
+                    "updated_at": {
+                      "gte": "2026-12-22 23:57:00.000000",
+                      "lt": "2026-12-23 00:00:00.000000",
+                      "format": "yyyy-MM-dd HH:mm:ss.SSSSSS"
+                    }
+                  }
+                },
+                "source": [
+                  "price_id",
+                  "fund_id",
+                  "price_date",
+                  "price",
+                  "updated_at"
+                ]
+              }
+            ],
+            "scroll_size": 5000
+          }
+        ],
+        "sink": [
+          {
+            "plugin_name": "StarRocks",
+            "nodeUrls": [
+              "127.0.0.1:8030"
+            ],
+            "base-url": "jdbc:mysql://127.0.0.1:9030/",
+            "username": "root",
+            "password": "",
+            "database": "platform",
+            "enable_upsert_delete": true,
+            "batch_max_rows": 50000,
+            "batch_max_bytes": 67108864,
+            "starrocks.config": {
+              "format": "JSON",
+              "strip_outer_array": true
+            }
+          }
+        ]
+      },
+      "log_excerpt": []
     }
   ],
   "freshness": [
     {
-      "at": "2026-12-22 17:13:07.872041",
-      "freshness_s": 8.6,
+      "at": "2026-12-22 23:46:11.040787",
+      "freshness_s": 11.5,
       "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:13:18.125269",
-      "freshness_s": 18.9,
+      "at": "2026-12-22 23:46:21.262945",
+      "freshness_s": 21.7,
       "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:13:28.343131",
-      "freshness_s": 29.1,
+      "at": "2026-12-22 23:46:31.477930",
+      "freshness_s": 31.9,
       "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:13:38.586391",
-      "freshness_s": 39.3,
+      "at": "2026-12-22 23:46:41.707926",
+      "freshness_s": 42.1,
       "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:13:48.819342",
-      "freshness_s": 49.6,
+      "at": "2026-12-22 23:46:51.928947",
+      "freshness_s": 52.3,
       "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:13:59.051584",
-      "freshness_s": 59.8,
+      "at": "2026-12-22 23:47:02.152686",
+      "freshness_s": 62.6,
       "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:14:09.277283",
-      "freshness_s": 10.0,
+      "at": "2026-12-22 23:47:12.448088",
+      "freshness_s": 12.6,
       "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:14:19.585628",
-      "freshness_s": 20.3,
+      "at": "2026-12-22 23:47:22.665847",
+      "freshness_s": 22.8,
       "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:14:29.803351",
-      "freshness_s": 30.6,
+      "at": "2026-12-22 23:47:32.994069",
+      "freshness_s": 33.2,
       "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:14:40.021340",
-      "freshness_s": 40.8,
+      "at": "2026-12-22 23:47:43.300027",
+      "freshness_s": 43.5,
       "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:14:50.244027",
-      "freshness_s": 51.0,
+      "at": "2026-12-22 23:47:53.519572",
+      "freshness_s": 53.7,
       "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:15:00.466961",
-      "freshness_s": 61.2,
-      "postgres_freshness_s": 1.4
+      "at": "2026-12-22 23:48:03.734224",
+      "freshness_s": 3.9,
+      "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:15:10.782668",
-      "freshness_s": 11.7,
-      "postgres_freshness_s": 11.7
+      "at": "2026-12-22 23:48:13.967317",
+      "freshness_s": 14.1,
+      "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:15:21.007015",
-      "freshness_s": 22.0,
-      "postgres_freshness_s": 22.0
+      "at": "2026-12-22 23:48:24.202403",
+      "freshness_s": 24.4,
+      "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:15:31.245874",
-      "freshness_s": 32.2,
-      "postgres_freshness_s": 32.2
+      "at": "2026-12-22 23:48:34.432554",
+      "freshness_s": 34.6,
+      "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:15:41.475342",
-      "freshness_s": 42.4,
-      "postgres_freshness_s": 42.4
+      "at": "2026-12-22 23:48:44.656920",
+      "freshness_s": 44.8,
+      "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:15:51.693858",
-      "freshness_s": 52.7,
-      "postgres_freshness_s": 52.7
+      "at": "2026-12-22 23:48:54.878293",
+      "freshness_s": 55.1,
+      "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:16:01.919444",
-      "freshness_s": 62.9,
-      "postgres_freshness_s": 62.9
+      "at": "2026-12-22 23:49:05.102558",
+      "freshness_s": 5.3,
+      "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:16:12.144186",
-      "freshness_s": 13.1,
-      "postgres_freshness_s": 73.1
+      "at": "2026-12-22 23:49:15.352487",
+      "freshness_s": 15.5,
+      "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:16:22.363552",
-      "freshness_s": 23.3,
-      "postgres_freshness_s": 83.3
+      "at": "2026-12-22 23:49:25.576446",
+      "freshness_s": 25.7,
+      "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:16:32.596695",
-      "freshness_s": 33.5,
-      "postgres_freshness_s": 93.6
+      "at": "2026-12-22 23:49:35.800473",
+      "freshness_s": 36.0,
+      "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:16:42.814959",
-      "freshness_s": 43.8,
-      "postgres_freshness_s": 103.8
+      "at": "2026-12-22 23:49:46.017227",
+      "freshness_s": 46.2,
+      "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:16:53.058647",
-      "freshness_s": 54.0,
-      "postgres_freshness_s": 114.0
+      "at": "2026-12-22 23:49:56.239351",
+      "freshness_s": 56.4,
+      "postgres_freshness_s": null
     },
     {
-      "at": "2026-12-22 17:17:03.297271",
-      "freshness_s": 4.2,
-      "postgres_freshness_s": 124.3
+      "at": "2026-12-22 23:50:06.475402",
+      "freshness_s": 6.6,
+      "postgres_freshness_s": 6.6
     },
     {
-      "at": "2026-12-22 17:17:13.560815",
-      "freshness_s": 14.5,
-      "postgres_freshness_s": 134.5
+      "at": "2026-12-22 23:50:16.697399",
+      "freshness_s": 16.9,
+      "postgres_freshness_s": 16.9
     },
     {
-      "at": "2026-12-22 17:17:23.778588",
-      "freshness_s": 24.7,
-      "postgres_freshness_s": 144.7
+      "at": "2026-12-22 23:50:26.922722",
+      "freshness_s": 27.1,
+      "postgres_freshness_s": 27.1
     },
     {
-      "at": "2026-12-22 17:17:33.997568",
-      "freshness_s": 34.9,
-      "postgres_freshness_s": 155.0
+      "at": "2026-12-22 23:50:37.143287",
+      "freshness_s": 37.3,
+      "postgres_freshness_s": 37.3
     },
     {
-      "at": "2026-12-22 17:17:44.227978",
-      "freshness_s": 45.2,
-      "postgres_freshness_s": 165.2
+      "at": "2026-12-22 23:50:47.401093",
+      "freshness_s": 47.6,
+      "postgres_freshness_s": 47.6
     },
     {
-      "at": "2026-12-22 17:17:54.456630",
-      "freshness_s": 55.4,
-      "postgres_freshness_s": 175.4
+      "at": "2026-12-22 23:50:57.638324",
+      "freshness_s": 57.8,
+      "postgres_freshness_s": 57.8
     },
     {
-      "at": "2026-12-22 17:18:04.690127",
-      "freshness_s": 5.6,
-      "postgres_freshness_s": 185.6
+      "at": "2026-12-22 23:51:07.894996",
+      "freshness_s": 8.1,
+      "postgres_freshness_s": 68.1
     },
     {
-      "at": "2026-12-22 17:18:14.921279",
-      "freshness_s": 15.9,
-      "postgres_freshness_s": 195.9
+      "at": "2026-12-22 23:51:18.156063",
+      "freshness_s": 18.3,
+      "postgres_freshness_s": 78.3
     },
     {
-      "at": "2026-12-22 17:18:25.152055",
-      "freshness_s": 26.1,
-      "postgres_freshness_s": 206.1
+      "at": "2026-12-22 23:51:28.392909",
+      "freshness_s": 28.6,
+      "postgres_freshness_s": 88.6
     },
     {
-      "at": "2026-12-22 17:18:35.375133",
-      "freshness_s": 36.3,
-      "postgres_freshness_s": 216.3
+      "at": "2026-12-22 23:51:38.613948",
+      "freshness_s": 38.8,
+      "postgres_freshness_s": 98.8
     },
     {
-      "at": "2026-12-22 17:18:45.599523",
-      "freshness_s": 46.5,
-      "postgres_freshness_s": 226.6
+      "at": "2026-12-22 23:51:48.843914",
+      "freshness_s": 49.0,
+      "postgres_freshness_s": 109.0
     },
     {
-      "at": "2026-12-22 17:18:55.818040",
-      "freshness_s": 56.8,
-      "postgres_freshness_s": 236.8
+      "at": "2026-12-22 23:51:59.069406",
+      "freshness_s": 59.2,
+      "postgres_freshness_s": 119.2
     },
     {
-      "at": "2026-12-22 17:19:06.036344",
-      "freshness_s": 7.0,
-      "postgres_freshness_s": 247.0
+      "at": "2026-12-22 23:52:09.286480",
+      "freshness_s": 9.4,
+      "postgres_freshness_s": 129.4
     },
     {
-      "at": "2026-12-22 17:19:16.265960",
-      "freshness_s": 17.2,
-      "postgres_freshness_s": 257.2
+      "at": "2026-12-22 23:52:19.510611",
+      "freshness_s": 19.7,
+      "postgres_freshness_s": 139.7
     },
     {
-      "at": "2026-12-22 17:19:26.511087",
-      "freshness_s": 27.4,
-      "postgres_freshness_s": 267.5
+      "at": "2026-12-22 23:52:29.731883",
+      "freshness_s": 29.9,
+      "postgres_freshness_s": 149.9
     },
     {
-      "at": "2026-12-22 17:19:36.830785",
-      "freshness_s": 37.8,
-      "postgres_freshness_s": 277.8
+      "at": "2026-12-22 23:52:39.954851",
+      "freshness_s": 40.1,
+      "postgres_freshness_s": 160.1
     },
     {
-      "at": "2026-12-22 17:19:47.068436",
-      "freshness_s": 48.0,
-      "postgres_freshness_s": 288.0
+      "at": "2026-12-22 23:52:50.178871",
+      "freshness_s": 50.3,
+      "postgres_freshness_s": 170.3
     },
     {
-      "at": "2026-12-22 17:19:57.294055",
-      "freshness_s": 58.2,
-      "postgres_freshness_s": 298.3
+      "at": "2026-12-22 23:53:00.401920",
+      "freshness_s": 60.6,
+      "postgres_freshness_s": 180.6
     },
     {
-      "at": "2026-12-22 17:20:07.517392",
-      "freshness_s": 8.4,
-      "postgres_freshness_s": 8.4
+      "at": "2026-12-22 23:53:10.675415",
+      "freshness_s": 10.8,
+      "postgres_freshness_s": 190.8
     },
     {
-      "at": "2026-12-22 17:20:17.762873",
-      "freshness_s": 18.7,
-      "postgres_freshness_s": 18.7
+      "at": "2026-12-22 23:53:20.904725",
+      "freshness_s": 21.0,
+      "postgres_freshness_s": 201.1
     },
     {
-      "at": "2026-12-22 17:20:28.006568",
-      "freshness_s": 28.9,
-      "postgres_freshness_s": 28.9
+      "at": "2026-12-22 23:53:31.126830",
+      "freshness_s": 31.3,
+      "postgres_freshness_s": 211.3
     },
     {
-      "at": "2026-12-22 17:20:38.253867",
-      "freshness_s": 39.2,
-      "postgres_freshness_s": 39.2
+      "at": "2026-12-22 23:53:41.350423",
+      "freshness_s": 41.5,
+      "postgres_freshness_s": 221.5
     },
     {
-      "at": "2026-12-22 17:20:48.482029",
-      "freshness_s": 49.4,
-      "postgres_freshness_s": 49.4
+      "at": "2026-12-22 23:53:51.576956",
+      "freshness_s": 51.7,
+      "postgres_freshness_s": 231.7
     },
     {
-      "at": "2026-12-22 17:20:58.701928",
-      "freshness_s": 59.6,
-      "postgres_freshness_s": 59.6
+      "at": "2026-12-22 23:54:01.797819",
+      "freshness_s": 61.9,
+      "postgres_freshness_s": 242.0
     },
     {
-      "at": "2026-12-22 17:21:08.924353",
-      "freshness_s": 9.8,
-      "postgres_freshness_s": 69.9
+      "at": "2026-12-22 23:54:12.022387",
+      "freshness_s": 12.2,
+      "postgres_freshness_s": 252.2
     },
     {
-      "at": "2026-12-22 17:21:19.150612",
-      "freshness_s": 20.1,
-      "postgres_freshness_s": 80.1
+      "at": "2026-12-22 23:54:22.266690",
+      "freshness_s": 22.4,
+      "postgres_freshness_s": 262.4
     },
     {
-      "at": "2026-12-22 17:21:29.379131",
-      "freshness_s": 30.3,
-      "postgres_freshness_s": 90.3
+      "at": "2026-12-22 23:54:32.491861",
+      "freshness_s": 32.6,
+      "postgres_freshness_s": 272.7
     },
     {
-      "at": "2026-12-22 17:21:39.609128",
-      "freshness_s": 40.5,
-      "postgres_freshness_s": 100.5
+      "at": "2026-12-22 23:54:42.715671",
+      "freshness_s": 42.9,
+      "postgres_freshness_s": 282.9
     },
     {
-      "at": "2026-12-22 17:21:49.834632",
-      "freshness_s": 50.8,
-      "postgres_freshness_s": 110.8
+      "at": "2026-12-22 23:54:52.934599",
+      "freshness_s": 53.1,
+      "postgres_freshness_s": 293.1
     },
     {
-      "at": "2026-12-22 17:22:00.058874",
-      "freshness_s": 61.0,
-      "postgres_freshness_s": 121.0
+      "at": "2026-12-22 23:55:03.166852",
+      "freshness_s": 3.3,
+      "postgres_freshness_s": 3.3
     },
     {
-      "at": "2026-12-22 17:22:10.280780",
-      "freshness_s": 11.2,
-      "postgres_freshness_s": 131.2
-    },
-    {
-      "at": "2026-12-22 17:22:20.510041",
-      "freshness_s": 21.4,
-      "postgres_freshness_s": 141.4
+      "at": "2026-12-22 23:55:13.418754",
+      "freshness_s": 13.6,
+      "postgres_freshness_s": 13.6
     }
   ],
   "counts": {
     "orders": {
-      "elasticsearch": 3012000,
-      "starrocks": 3012000,
-      "postgres": 3012000
+      "elasticsearch": 3011980,
+      "starrocks": 3011980,
+      "postgres": 3011980
     },
     "deposits": {
       "elasticsearch": 300000,
@@ -566,8 +2568,8 @@
     {
       "run_id": 1,
       "index_name": "orders",
-      "started_at": "2026-12-22 17:09:11.221188",
-      "finished_at": "2026-12-22 17:12:01.197415",
+      "started_at": "2026-12-22 23:42:23.565511",
+      "finished_at": "2026-12-22 23:44:54.435925",
       "last_copied_before": null,
       "last_copied_after": "2026-12-22 00:08:50.845905",
       "documents_copied": 3000000,
@@ -577,8 +2579,8 @@
     {
       "run_id": 2,
       "index_name": "deposits",
-      "started_at": "2026-12-22 17:12:01.242049",
-      "finished_at": "2026-12-22 17:12:12.444682",
+      "started_at": "2026-12-22 23:44:54.463549",
+      "finished_at": "2026-12-22 23:45:05.180834",
       "last_copied_before": null,
       "last_copied_after": "2026-12-21 23:50:03.499891",
       "documents_copied": 300000,
@@ -588,8 +2590,8 @@
     {
       "run_id": 3,
       "index_name": "fund_prices",
-      "started_at": "2026-12-22 17:12:12.456779",
-      "finished_at": "2026-12-22 17:12:12.699682",
+      "started_at": "2026-12-22 23:45:05.185832",
+      "finished_at": "2026-12-22 23:45:05.417053",
       "last_copied_before": null,
       "last_copied_after": "2026-12-21 18:00:00",
       "documents_copied": 7300,
@@ -598,9 +2600,31 @@
     },
     {
       "run_id": 4,
+      "index_name": "orders",
+      "started_at": "2026-12-22 23:50:00.000165",
+      "finished_at": "2026-12-22 23:50:00.385403",
+      "last_copied_before": "2026-12-22 00:08:50.845905",
+      "last_copied_after": "2026-12-22 23:49:59.836730",
+      "documents_copied": 5600,
+      "outcome": "succeeded",
+      "note": null
+    },
+    {
+      "run_id": 5,
+      "index_name": "orders",
+      "started_at": "2026-12-22 23:55:00.000145",
+      "finished_at": "2026-12-22 23:55:00.474642",
+      "last_copied_before": "2026-12-22 23:49:59.836730",
+      "last_copied_after": "2026-12-22 23:54:59.867131",
+      "documents_copied": 7674,
+      "outcome": "succeeded",
+      "note": null
+    },
+    {
+      "run_id": 6,
       "index_name": "fund_prices",
-      "started_at": "2026-12-22 17:15:00.000155",
-      "finished_at": "2026-12-22 17:15:00.087522",
+      "started_at": "2026-12-23 00:00:00.000443",
+      "finished_at": "2026-12-23 00:00:00.040923",
       "last_copied_before": "2026-12-21 18:00:00",
       "last_copied_after": "2026-12-21 18:00:00",
       "documents_copied": 0,
@@ -608,10 +2632,10 @@
       "note": null
     },
     {
-      "run_id": 5,
+      "run_id": 7,
       "index_name": "deposits",
-      "started_at": "2026-12-22 17:15:00.001005",
-      "finished_at": "2026-12-22 17:15:00.073880",
+      "started_at": "2026-12-23 00:00:00.000161",
+      "finished_at": "2026-12-23 00:00:00.042789",
       "last_copied_before": "2026-12-21 23:50:03.499891",
       "last_copied_after": "2026-12-21 23:50:03.499891",
       "documents_copied": 0,
@@ -619,2145 +2643,2305 @@
       "note": null
     },
     {
-      "run_id": 6,
-      "index_name": "orders",
-      "started_at": "2026-12-22 17:15:00.001175",
-      "finished_at": "2026-12-22 17:15:00.229406",
-      "last_copied_before": "2026-12-22 00:08:50.845905",
-      "last_copied_after": "2026-12-22 17:14:59.042559",
-      "documents_copied": 3060,
-      "outcome": "succeeded",
-      "note": null
-    },
-    {
-      "run_id": 7,
-      "index_name": "orders",
-      "started_at": "2026-12-22 17:20:00.000177",
-      "finished_at": "2026-12-22 17:20:00.485754",
-      "last_copied_before": "2026-12-22 17:14:59.042559",
-      "last_copied_after": "2026-12-22 17:19:59.073167",
-      "documents_copied": 7701,
-      "outcome": "succeeded",
-      "note": null
-    },
-    {
       "run_id": 8,
       "index_name": "orders",
-      "started_at": "2026-12-22 17:25:00.000158",
-      "finished_at": "2026-12-22 17:25:00.375435",
-      "last_copied_before": "2026-12-22 17:19:59.073167",
-      "last_copied_after": "2026-12-22 17:22:26.087170",
-      "documents_copied": 4651,
+      "started_at": "2026-12-23 00:00:00.000703",
+      "finished_at": "2026-12-23 00:00:00.087824",
+      "last_copied_before": "2026-12-22 23:54:59.867131",
+      "last_copied_after": "2026-12-22 23:55:18.869014",
+      "documents_copied": 748,
       "outcome": "succeeded",
       "note": null
     }
   ],
   "order_status_counts": {
     "elasticsearch": {
-      "filled": 2709156,
+      "filled": 2709112,
       "cancelled": 301145,
-      "pending": 1699
+      "pending": 1723
     },
     "starrocks": {
-      "filled": 2709156,
+      "filled": 2709112,
       "cancelled": 301145,
-      "pending": 1699
+      "pending": 1723
     },
     "postgres": {
       "cancelled": 301145,
-      "filled": 2709156,
-      "pending": 1699
+      "filled": 2709112,
+      "pending": 1723
     }
   },
   "resources": {
     "every_s": 15,
-    "peak_total_mem_mb": 6563.0,
+    "peak_total_mem_mb": 7129.5,
     "peak_per_container": {
       "airflow": {
-        "mem_mb": 1653.8,
-        "cpu_pct": 290.41
+        "mem_mb": 1688.6,
+        "cpu_pct": 132.53
       },
       "seatunnel-server": {
-        "mem_mb": 631.4,
-        "cpu_pct": 228.6
-      },
-      "postgres": {
-        "mem_mb": 834.1,
-        "cpu_pct": 105.35
+        "mem_mb": 654.7,
+        "cpu_pct": 140.1
       },
       "elasticsearch": {
-        "mem_mb": 1962.0,
-        "cpu_pct": 238.34
+        "mem_mb": 2369.5,
+        "cpu_pct": 195.76
+      },
+      "postgres": {
+        "mem_mb": 823.3,
+        "cpu_pct": 106.05
       },
       "starrocks": {
-        "mem_mb": 1797.1,
-        "cpu_pct": 51.68
+        "mem_mb": 1990.7,
+        "cpu_pct": 73.73
       },
       "legacy": {
-        "mem_mb": 42.9,
+        "mem_mb": 41.0,
         "cpu_pct": 0.0
       }
     },
     "samples": [
       {
-        "at": "2026-12-22 17:04:22.113555",
+        "at": "2026-12-22 23:37:40.823669",
         "containers": {
           "airflow": {
-            "mem_mb": 424.3,
-            "cpu_pct": 290.41
+            "mem_mb": 245.5,
+            "cpu_pct": 123.94
           },
           "seatunnel-server": {
-            "mem_mb": 270.0,
-            "cpu_pct": 24.3
-          },
-          "postgres": {
-            "mem_mb": 107.9,
-            "cpu_pct": 0.02
-          },
-          "elasticsearch": {
-            "mem_mb": 1578.0,
-            "cpu_pct": 106.45
-          },
-          "starrocks": {
-            "mem_mb": 1271.8,
-            "cpu_pct": 1.97
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:04:39.262279",
-        "containers": {
-          "airflow": {
-            "mem_mb": 1109.0,
-            "cpu_pct": 5.02
-          },
-          "seatunnel-server": {
-            "mem_mb": 270.8,
-            "cpu_pct": 0.99
-          },
-          "postgres": {
-            "mem_mb": 124.5,
-            "cpu_pct": 1.64
-          },
-          "elasticsearch": {
-            "mem_mb": 1607.7,
-            "cpu_pct": 238.34
-          },
-          "starrocks": {
-            "mem_mb": 1272.8,
-            "cpu_pct": 4.89
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:04:56.556560",
-        "containers": {
-          "airflow": {
-            "mem_mb": 1111.0,
-            "cpu_pct": 5.03
-          },
-          "seatunnel-server": {
-            "mem_mb": 274.1,
-            "cpu_pct": 5.56
-          },
-          "postgres": {
-            "mem_mb": 124.8,
-            "cpu_pct": 1.53
-          },
-          "elasticsearch": {
-            "mem_mb": 1625.1,
-            "cpu_pct": 97.26
-          },
-          "starrocks": {
-            "mem_mb": 1273.9,
-            "cpu_pct": 7.69
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:05:13.716278",
-        "containers": {
-          "airflow": {
-            "mem_mb": 1112.1,
-            "cpu_pct": 4.17
-          },
-          "seatunnel-server": {
-            "mem_mb": 286.7,
-            "cpu_pct": 0.9
-          },
-          "postgres": {
-            "mem_mb": 124.2,
-            "cpu_pct": 1.33
-          },
-          "elasticsearch": {
-            "mem_mb": 1657.9,
-            "cpu_pct": 99.34
-          },
-          "starrocks": {
-            "mem_mb": 1291.3,
-            "cpu_pct": 21.72
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:05:30.838857",
-        "containers": {
-          "airflow": {
-            "mem_mb": 1112.1,
-            "cpu_pct": 4.64
-          },
-          "seatunnel-server": {
-            "mem_mb": 287.7,
-            "cpu_pct": 1.04
-          },
-          "postgres": {
-            "mem_mb": 124.7,
-            "cpu_pct": 1.47
-          },
-          "elasticsearch": {
-            "mem_mb": 1697.8,
-            "cpu_pct": 168.28
-          },
-          "starrocks": {
-            "mem_mb": 1291.3,
-            "cpu_pct": 1.76
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:05:48.020866",
-        "containers": {
-          "airflow": {
-            "mem_mb": 1114.1,
-            "cpu_pct": 3.33
-          },
-          "seatunnel-server": {
-            "mem_mb": 287.2,
-            "cpu_pct": 0.79
-          },
-          "postgres": {
-            "mem_mb": 124.7,
-            "cpu_pct": 7.06
-          },
-          "elasticsearch": {
-            "mem_mb": 1885.2,
-            "cpu_pct": 124.35
-          },
-          "starrocks": {
-            "mem_mb": 1293.3,
-            "cpu_pct": 1.71
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:06:05.246409",
-        "containers": {
-          "airflow": {
-            "mem_mb": 1114.1,
-            "cpu_pct": 4.09
-          },
-          "seatunnel-server": {
-            "mem_mb": 287.5,
-            "cpu_pct": 0.63
-          },
-          "postgres": {
-            "mem_mb": 124.7,
+            "mem_mb": 363.1,
             "cpu_pct": 1.25
           },
           "elasticsearch": {
-            "mem_mb": 1542.1,
-            "cpu_pct": 75.66
+            "mem_mb": 1609.7,
+            "cpu_pct": 144.75
+          },
+          "postgres": {
+            "mem_mb": 100.6,
+            "cpu_pct": 0.02
           },
           "starrocks": {
-            "mem_mb": 1309.7,
-            "cpu_pct": 21.21
+            "mem_mb": 1555.5,
+            "cpu_pct": 4.18
           }
         }
       },
       {
-        "at": "2026-12-22 17:06:22.357514",
+        "at": "2026-12-22 23:37:57.940599",
         "containers": {
           "airflow": {
-            "mem_mb": 1114.1,
-            "cpu_pct": 5.54
+            "mem_mb": 1093.6,
+            "cpu_pct": 102.38
           },
           "seatunnel-server": {
-            "mem_mb": 288.2,
-            "cpu_pct": 1.61
-          },
-          "postgres": {
-            "mem_mb": 124.9,
-            "cpu_pct": 1.67
+            "mem_mb": 360.3,
+            "cpu_pct": 1.0
           },
           "elasticsearch": {
-            "mem_mb": 1888.3,
-            "cpu_pct": 96.53
+            "mem_mb": 1669.1,
+            "cpu_pct": 195.76
+          },
+          "postgres": {
+            "mem_mb": 124.1,
+            "cpu_pct": 1.8
           },
           "starrocks": {
-            "mem_mb": 1308.7,
-            "cpu_pct": 1.24
+            "mem_mb": 1559.6,
+            "cpu_pct": 1.95
           }
         }
       },
       {
-        "at": "2026-12-22 17:06:39.444918",
+        "at": "2026-12-22 23:38:15.250659",
         "containers": {
           "airflow": {
-            "mem_mb": 1115.1,
-            "cpu_pct": 4.58
+            "mem_mb": 1098.8,
+            "cpu_pct": 5.06
           },
           "seatunnel-server": {
-            "mem_mb": 288.3,
-            "cpu_pct": 0.7
-          },
-          "postgres": {
-            "mem_mb": 124.4,
-            "cpu_pct": 8.28
+            "mem_mb": 382.1,
+            "cpu_pct": 33.26
           },
           "elasticsearch": {
-            "mem_mb": 1640.4,
-            "cpu_pct": 106.55
+            "mem_mb": 1718.3,
+            "cpu_pct": 72.59
+          },
+          "postgres": {
+            "mem_mb": 124.0,
+            "cpu_pct": 1.57
           },
           "starrocks": {
-            "mem_mb": 1309.7,
+            "mem_mb": 1562.6,
+            "cpu_pct": 1.93
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:38:32.471323",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1099.8,
+            "cpu_pct": 9.73
+          },
+          "seatunnel-server": {
+            "mem_mb": 368.7,
+            "cpu_pct": 0.86
+          },
+          "elasticsearch": {
+            "mem_mb": 1735.7,
+            "cpu_pct": 89.56
+          },
+          "postgres": {
+            "mem_mb": 124.5,
             "cpu_pct": 1.53
+          },
+          "starrocks": {
+            "mem_mb": 1575.9,
+            "cpu_pct": 18.15
           }
         }
       },
       {
-        "at": "2026-12-22 17:06:56.633376",
+        "at": "2026-12-22 23:38:49.658313",
         "containers": {
           "airflow": {
-            "mem_mb": 1115.1,
-            "cpu_pct": 4.16
+            "mem_mb": 1100.8,
+            "cpu_pct": 5.06
           },
           "seatunnel-server": {
-            "mem_mb": 289.5,
-            "cpu_pct": 5.67
+            "mem_mb": 370.3,
+            "cpu_pct": 3.13
+          },
+          "elasticsearch": {
+            "mem_mb": 1744.9,
+            "cpu_pct": 83.75
+          },
+          "postgres": {
+            "mem_mb": 124.3,
+            "cpu_pct": 1.46
+          },
+          "starrocks": {
+            "mem_mb": 1577.0,
+            "cpu_pct": 1.42
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:39:06.820463",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1101.8,
+            "cpu_pct": 4.91
+          },
+          "seatunnel-server": {
+            "mem_mb": 370.1,
+            "cpu_pct": 0.91
+          },
+          "elasticsearch": {
+            "mem_mb": 1748.0,
+            "cpu_pct": 84.65
           },
           "postgres": {
             "mem_mb": 124.7,
-            "cpu_pct": 1.35
-          },
-          "elasticsearch": {
-            "mem_mb": 1858.6,
-            "cpu_pct": 108.3
+            "cpu_pct": 1.32
           },
           "starrocks": {
-            "mem_mb": 1309.7,
-            "cpu_pct": 1.44
+            "mem_mb": 1577.0,
+            "cpu_pct": 2.48
           }
         }
       },
       {
-        "at": "2026-12-22 17:07:13.789368",
+        "at": "2026-12-22 23:39:24.032052",
         "containers": {
           "airflow": {
-            "mem_mb": 1293.3,
-            "cpu_pct": 6.45
+            "mem_mb": 1102.8,
+            "cpu_pct": 4.52
           },
           "seatunnel-server": {
-            "mem_mb": 402.1,
-            "cpu_pct": 228.6
+            "mem_mb": 370.2,
+            "cpu_pct": 0.81
+          },
+          "elasticsearch": {
+            "mem_mb": 1761.3,
+            "cpu_pct": 141.64
           },
           "postgres": {
-            "mem_mb": 129.1,
-            "cpu_pct": 1.91
-          },
-          "elasticsearch": {
-            "mem_mb": 1570.8,
-            "cpu_pct": 104.66
+            "mem_mb": 124.6,
+            "cpu_pct": 7.91
           },
           "starrocks": {
-            "mem_mb": 1350.7,
-            "cpu_pct": 23.75
+            "mem_mb": 1597.4,
+            "cpu_pct": 2.23
           }
         }
       },
       {
-        "at": "2026-12-22 17:07:30.931236",
+        "at": "2026-12-22 23:39:41.178642",
         "containers": {
           "airflow": {
-            "mem_mb": 1294.3,
-            "cpu_pct": 10.57
+            "mem_mb": 1102.8,
+            "cpu_pct": 3.85
           },
           "seatunnel-server": {
-            "mem_mb": 490.5,
-            "cpu_pct": 125.33
+            "mem_mb": 370.6,
+            "cpu_pct": 3.26
+          },
+          "elasticsearch": {
+            "mem_mb": 1928.2,
+            "cpu_pct": 84.45
           },
           "postgres": {
-            "mem_mb": 129.1,
-            "cpu_pct": 3.41
-          },
-          "elasticsearch": {
-            "mem_mb": 1630.2,
-            "cpu_pct": 48.37
+            "mem_mb": 124.0,
+            "cpu_pct": 1.01
           },
           "starrocks": {
-            "mem_mb": 1434.6,
-            "cpu_pct": 26.54
+            "mem_mb": 1596.4,
+            "cpu_pct": 6.17
           }
         }
       },
       {
-        "at": "2026-12-22 17:07:48.027001",
+        "at": "2026-12-22 23:39:58.318877",
         "containers": {
           "airflow": {
-            "mem_mb": 1293.3,
-            "cpu_pct": 13.97
+            "mem_mb": 1102.8,
+            "cpu_pct": 22.4
           },
           "seatunnel-server": {
-            "mem_mb": 539.2,
-            "cpu_pct": 99.06
+            "mem_mb": 370.8,
+            "cpu_pct": 0.86
+          },
+          "elasticsearch": {
+            "mem_mb": 2052.1,
+            "cpu_pct": 125.64
+          },
+          "postgres": {
+            "mem_mb": 124.6,
+            "cpu_pct": 1.31
+          },
+          "starrocks": {
+            "mem_mb": 1597.4,
+            "cpu_pct": 1.66
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:40:15.549927",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1164.3,
+            "cpu_pct": 132.53
+          },
+          "seatunnel-server": {
+            "mem_mb": 375.0,
+            "cpu_pct": 1.8
+          },
+          "elasticsearch": {
+            "mem_mb": 2070.5,
+            "cpu_pct": 0.59
+          },
+          "postgres": {
+            "mem_mb": 126.2,
+            "cpu_pct": 2.02
+          },
+          "starrocks": {
+            "mem_mb": 1599.5,
+            "cpu_pct": 1.78
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:40:32.648007",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1282.0,
+            "cpu_pct": 6.32
+          },
+          "seatunnel-server": {
+            "mem_mb": 516.0,
+            "cpu_pct": 140.1
+          },
+          "elasticsearch": {
+            "mem_mb": 2105.3,
+            "cpu_pct": 75.17
+          },
+          "postgres": {
+            "mem_mb": 129.4,
+            "cpu_pct": 1.98
+          },
+          "starrocks": {
+            "mem_mb": 1675.3,
+            "cpu_pct": 22.16
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:40:49.733674",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1282.0,
+            "cpu_pct": 6.6
+          },
+          "seatunnel-server": {
+            "mem_mb": 573.4,
+            "cpu_pct": 119.28
+          },
+          "elasticsearch": {
+            "mem_mb": 2120.7,
+            "cpu_pct": 84.41
           },
           "postgres": {
             "mem_mb": 129.7,
-            "cpu_pct": 4.34
-          },
-          "elasticsearch": {
-            "mem_mb": 1691.6,
-            "cpu_pct": 38.26
+            "cpu_pct": 1.85
           },
           "starrocks": {
-            "mem_mb": 1473.5,
-            "cpu_pct": 7.87
+            "mem_mb": 1708.0,
+            "cpu_pct": 30.7
           }
         }
       },
       {
-        "at": "2026-12-22 17:08:05.097500",
+        "at": "2026-12-22 23:41:06.846228",
         "containers": {
           "airflow": {
-            "mem_mb": 1293.3,
-            "cpu_pct": 3.91
+            "mem_mb": 1281.0,
+            "cpu_pct": 9.92
           },
           "seatunnel-server": {
-            "mem_mb": 596.2,
-            "cpu_pct": 110.55
+            "mem_mb": 583.2,
+            "cpu_pct": 98.69
+          },
+          "elasticsearch": {
+            "mem_mb": 2120.7,
+            "cpu_pct": 39.54
           },
           "postgres": {
             "mem_mb": 129.7,
-            "cpu_pct": 1.63
-          },
-          "elasticsearch": {
-            "mem_mb": 1776.6,
-            "cpu_pct": 37.17
+            "cpu_pct": 8.85
           },
           "starrocks": {
-            "mem_mb": 1541.1,
-            "cpu_pct": 51.68
+            "mem_mb": 1743.9,
+            "cpu_pct": 43.34
           }
         }
       },
       {
-        "at": "2026-12-22 17:08:22.207795",
+        "at": "2026-12-22 23:41:23.946223",
         "containers": {
           "airflow": {
-            "mem_mb": 1293.3,
-            "cpu_pct": 9.47
+            "mem_mb": 1282.0,
+            "cpu_pct": 5.77
           },
           "seatunnel-server": {
-            "mem_mb": 597.0,
-            "cpu_pct": 110.33
+            "mem_mb": 584.1,
+            "cpu_pct": 115.26
+          },
+          "elasticsearch": {
+            "mem_mb": 2121.7,
+            "cpu_pct": 50.75
           },
           "postgres": {
-            "mem_mb": 129.6,
-            "cpu_pct": 2.88
-          },
-          "elasticsearch": {
-            "mem_mb": 1866.8,
-            "cpu_pct": 37.89
+            "mem_mb": 129.7,
+            "cpu_pct": 1.76
           },
           "starrocks": {
-            "mem_mb": 1506.3,
-            "cpu_pct": 24.46
+            "mem_mb": 1816.6,
+            "cpu_pct": 13.25
           }
         }
       },
       {
-        "at": "2026-12-22 17:08:39.300824",
+        "at": "2026-12-22 23:41:41.048615",
         "containers": {
           "airflow": {
-            "mem_mb": 1294.3,
-            "cpu_pct": 5.79
+            "mem_mb": 1282.0,
+            "cpu_pct": 5.88
           },
           "seatunnel-server": {
-            "mem_mb": 598.8,
-            "cpu_pct": 117.81
-          },
-          "postgres": {
-            "mem_mb": 130.0,
-            "cpu_pct": 1.88
+            "mem_mb": 623.5,
+            "cpu_pct": 122.47
           },
           "elasticsearch": {
-            "mem_mb": 1563.6,
-            "cpu_pct": 38.46
-          },
-          "starrocks": {
-            "mem_mb": 1613.8,
-            "cpu_pct": 7.09
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:08:56.398156",
-        "containers": {
-          "airflow": {
-            "mem_mb": 1296.4,
-            "cpu_pct": 5.57
-          },
-          "seatunnel-server": {
-            "mem_mb": 599.7,
-            "cpu_pct": 125.34
+            "mem_mb": 2172.9,
+            "cpu_pct": 34.06
           },
           "postgres": {
             "mem_mb": 129.9,
-            "cpu_pct": 8.6
-          },
-          "elasticsearch": {
-            "mem_mb": 1550.3,
-            "cpu_pct": 43.85
+            "cpu_pct": 2.01
           },
           "starrocks": {
-            "mem_mb": 1637.4,
-            "cpu_pct": 23.49
+            "mem_mb": 1801.2,
+            "cpu_pct": 32.05
           }
         }
       },
       {
-        "at": "2026-12-22 17:09:13.501355",
+        "at": "2026-12-22 23:41:58.153314",
         "containers": {
           "airflow": {
-            "mem_mb": 1290.2,
-            "cpu_pct": 5.15
+            "mem_mb": 1282.0,
+            "cpu_pct": 6.11
           },
           "seatunnel-server": {
-            "mem_mb": 607.5,
-            "cpu_pct": 35.41
-          },
-          "postgres": {
-            "mem_mb": 153.7,
-            "cpu_pct": 28.42
+            "mem_mb": 623.8,
+            "cpu_pct": 99.0
           },
           "elasticsearch": {
-            "mem_mb": 1752.1,
-            "cpu_pct": 99.56
+            "mem_mb": 2254.8,
+            "cpu_pct": 34.4
+          },
+          "postgres": {
+            "mem_mb": 130.2,
+            "cpu_pct": 1.73
           },
           "starrocks": {
-            "mem_mb": 1608.7,
-            "cpu_pct": 1.79
+            "mem_mb": 1901.6,
+            "cpu_pct": 22.76
           }
         }
       },
       {
-        "at": "2026-12-22 17:09:30.704249",
+        "at": "2026-12-22 23:42:15.238331",
         "containers": {
           "airflow": {
-            "mem_mb": 1291.3,
-            "cpu_pct": 9.34
+            "mem_mb": 1282.0,
+            "cpu_pct": 6.43
           },
           "seatunnel-server": {
-            "mem_mb": 603.5,
-            "cpu_pct": 0.6
-          },
-          "postgres": {
-            "mem_mb": 225.7,
-            "cpu_pct": 34.81
+            "mem_mb": 624.4,
+            "cpu_pct": 94.39
           },
           "elasticsearch": {
-            "mem_mb": 1929.2,
-            "cpu_pct": 63.62
+            "mem_mb": 2268.2,
+            "cpu_pct": 30.3
+          },
+          "postgres": {
+            "mem_mb": 129.9,
+            "cpu_pct": 3.07
           },
           "starrocks": {
-            "mem_mb": 1600.5,
-            "cpu_pct": 2.81
+            "mem_mb": 1916.9,
+            "cpu_pct": 49.53
           }
         }
       },
       {
-        "at": "2026-12-22 17:09:47.792782",
+        "at": "2026-12-22 23:42:32.341642",
         "containers": {
           "airflow": {
-            "mem_mb": 1291.3,
-            "cpu_pct": 4.99
+            "mem_mb": 1278.0,
+            "cpu_pct": 4.28
           },
           "seatunnel-server": {
-            "mem_mb": 603.8,
-            "cpu_pct": 1.09
-          },
-          "postgres": {
-            "mem_mb": 305.7,
-            "cpu_pct": 37.03
+            "mem_mb": 629.8,
+            "cpu_pct": 0.71
           },
           "elasticsearch": {
-            "mem_mb": 1933.3,
-            "cpu_pct": 60.48
+            "mem_mb": 2298.9,
+            "cpu_pct": 63.95
+          },
+          "postgres": {
+            "mem_mb": 193.1,
+            "cpu_pct": 37.65
           },
           "starrocks": {
-            "mem_mb": 1600.5,
-            "cpu_pct": 1.17
+            "mem_mb": 1892.4,
+            "cpu_pct": 18.56
           }
         }
       },
       {
-        "at": "2026-12-22 17:10:04.880856",
+        "at": "2026-12-22 23:42:49.412409",
         "containers": {
           "airflow": {
-            "mem_mb": 1313.8,
-            "cpu_pct": 5.12
+            "mem_mb": 1279.0,
+            "cpu_pct": 4.0
           },
           "seatunnel-server": {
-            "mem_mb": 615.5,
-            "cpu_pct": 0.94
-          },
-          "postgres": {
-            "mem_mb": 386.6,
-            "cpu_pct": 34.39
+            "mem_mb": 632.9,
+            "cpu_pct": 1.53
           },
           "elasticsearch": {
-            "mem_mb": 1840.1,
-            "cpu_pct": 57.39
+            "mem_mb": 2307.1,
+            "cpu_pct": 75.46
+          },
+          "postgres": {
+            "mem_mb": 276.9,
+            "cpu_pct": 39.36
           },
           "starrocks": {
-            "mem_mb": 1629.2,
-            "cpu_pct": 17.13
+            "mem_mb": 1888.3,
+            "cpu_pct": 1.31
           }
         }
       },
       {
-        "at": "2026-12-22 17:10:21.955834",
+        "at": "2026-12-22 23:43:06.493934",
         "containers": {
           "airflow": {
-            "mem_mb": 1313.8,
-            "cpu_pct": 3.83
+            "mem_mb": 1301.5,
+            "cpu_pct": 4.83
           },
           "seatunnel-server": {
-            "mem_mb": 615.7,
-            "cpu_pct": 1.21
-          },
-          "postgres": {
-            "mem_mb": 463.4,
-            "cpu_pct": 27.67
+            "mem_mb": 640.2,
+            "cpu_pct": 0.87
           },
           "elasticsearch": {
-            "mem_mb": 1897.5,
-            "cpu_pct": 38.1
+            "mem_mb": 2307.1,
+            "cpu_pct": 58.6
+          },
+          "postgres": {
+            "mem_mb": 364.8,
+            "cpu_pct": 37.14
           },
           "starrocks": {
-            "mem_mb": 1622.0,
-            "cpu_pct": 1.33
+            "mem_mb": 1990.7,
+            "cpu_pct": 69.85
           }
         }
       },
       {
-        "at": "2026-12-22 17:10:39.039725",
+        "at": "2026-12-22 23:43:23.573761",
         "containers": {
           "airflow": {
-            "mem_mb": 1313.8,
-            "cpu_pct": 3.88
+            "mem_mb": 1301.5,
+            "cpu_pct": 3.72
           },
           "seatunnel-server": {
-            "mem_mb": 615.8,
-            "cpu_pct": 0.61
-          },
-          "postgres": {
-            "mem_mb": 545.5,
-            "cpu_pct": 23.72
+            "mem_mb": 640.2,
+            "cpu_pct": 0.69
           },
           "elasticsearch": {
-            "mem_mb": 1924.1,
-            "cpu_pct": 51.53
+            "mem_mb": 2307.1,
+            "cpu_pct": 59.71
+          },
+          "postgres": {
+            "mem_mb": 449.0,
+            "cpu_pct": 37.35
           },
           "starrocks": {
-            "mem_mb": 1622.0,
-            "cpu_pct": 6.23
+            "mem_mb": 1914.9,
+            "cpu_pct": 17.59
           }
         }
       },
       {
-        "at": "2026-12-22 17:10:56.115083",
+        "at": "2026-12-22 23:43:40.662875",
         "containers": {
           "airflow": {
-            "mem_mb": 1313.8,
-            "cpu_pct": 4.17
+            "mem_mb": 1302.5,
+            "cpu_pct": 3.86
           },
           "seatunnel-server": {
-            "mem_mb": 615.6,
-            "cpu_pct": 0.54
-          },
-          "postgres": {
-            "mem_mb": 605.7,
-            "cpu_pct": 36.75
+            "mem_mb": 640.5,
+            "cpu_pct": 0.63
           },
           "elasticsearch": {
-            "mem_mb": 1894.4,
-            "cpu_pct": 49.07
+            "mem_mb": 2308.1,
+            "cpu_pct": 52.24
+          },
+          "postgres": {
+            "mem_mb": 522.9,
+            "cpu_pct": 36.13
           },
           "starrocks": {
-            "mem_mb": 1622.0,
-            "cpu_pct": 16.69
+            "mem_mb": 1910.8,
+            "cpu_pct": 1.69
           }
         }
       },
       {
-        "at": "2026-12-22 17:11:13.193686",
+        "at": "2026-12-22 23:43:57.734182",
         "containers": {
           "airflow": {
-            "mem_mb": 1336.3,
+            "mem_mb": 1302.5,
+            "cpu_pct": 3.94
+          },
+          "seatunnel-server": {
+            "mem_mb": 640.5,
+            "cpu_pct": 1.04
+          },
+          "elasticsearch": {
+            "mem_mb": 2308.1,
+            "cpu_pct": 55.1
+          },
+          "postgres": {
+            "mem_mb": 615.3,
+            "cpu_pct": 37.51
+          },
+          "starrocks": {
+            "mem_mb": 1910.8,
+            "cpu_pct": 6.19
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:44:14.812804",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1325.1,
+            "cpu_pct": 5.25
+          },
+          "seatunnel-server": {
+            "mem_mb": 640.0,
+            "cpu_pct": 0.88
+          },
+          "elasticsearch": {
+            "mem_mb": 2310.1,
+            "cpu_pct": 55.25
+          },
+          "postgres": {
+            "mem_mb": 686.7,
+            "cpu_pct": 38.99
+          },
+          "starrocks": {
+            "mem_mb": 1909.8,
+            "cpu_pct": 1.48
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:44:31.887026",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1324.0,
+            "cpu_pct": 20.16
+          },
+          "seatunnel-server": {
+            "mem_mb": 639.8,
+            "cpu_pct": 0.59
+          },
+          "elasticsearch": {
+            "mem_mb": 2312.2,
+            "cpu_pct": 54.44
+          },
+          "postgres": {
+            "mem_mb": 687.9,
+            "cpu_pct": 39.5
+          },
+          "starrocks": {
+            "mem_mb": 1913.9,
+            "cpu_pct": 1.39
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:44:48.973307",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1326.1,
             "cpu_pct": 4.02
           },
           "seatunnel-server": {
-            "mem_mb": 618.3,
-            "cpu_pct": 0.52
-          },
-          "postgres": {
-            "mem_mb": 675.1,
-            "cpu_pct": 36.43
+            "mem_mb": 640.6,
+            "cpu_pct": 0.93
           },
           "elasticsearch": {
-            "mem_mb": 1779.7,
-            "cpu_pct": 54.23
+            "mem_mb": 2312.2,
+            "cpu_pct": 54.62
+          },
+          "postgres": {
+            "mem_mb": 688.2,
+            "cpu_pct": 43.38
           },
           "starrocks": {
-            "mem_mb": 1624.1,
+            "mem_mb": 1914.9,
+            "cpu_pct": 6.98
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:45:06.055008",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1347.6,
+            "cpu_pct": 2.78
+          },
+          "seatunnel-server": {
+            "mem_mb": 648.6,
+            "cpu_pct": 0.62
+          },
+          "elasticsearch": {
+            "mem_mb": 2332.7,
+            "cpu_pct": 0.39
+          },
+          "postgres": {
+            "mem_mb": 677.3,
+            "cpu_pct": 0.88
+          },
+          "starrocks": {
+            "mem_mb": 1916.9,
+            "cpu_pct": 1.46
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:45:23.120664",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1348.6,
+            "cpu_pct": 3.95
+          },
+          "seatunnel-server": {
+            "mem_mb": 648.7,
+            "cpu_pct": 0.52
+          },
+          "elasticsearch": {
+            "mem_mb": 2072.6,
+            "cpu_pct": 3.23
+          },
+          "postgres": {
+            "mem_mb": 677.6,
+            "cpu_pct": 1.15
+          },
+          "starrocks": {
+            "mem_mb": 1948.7,
             "cpu_pct": 1.26
           }
         }
       },
       {
-        "at": "2026-12-22 17:11:30.272867",
+        "at": "2026-12-22 23:45:40.192391",
         "containers": {
+          "legacy": {
+            "mem_mb": 24.8,
+            "cpu_pct": 0.0
+          },
           "airflow": {
-            "mem_mb": 1336.3,
-            "cpu_pct": 6.69
-          },
-          "seatunnel-server": {
-            "mem_mb": 618.5,
-            "cpu_pct": 0.55
-          },
-          "postgres": {
-            "mem_mb": 687.1,
-            "cpu_pct": 29.27
-          },
-          "elasticsearch": {
-            "mem_mb": 1962.0,
-            "cpu_pct": 66.22
-          },
-          "starrocks": {
-            "mem_mb": 1622.0,
-            "cpu_pct": 1.61
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:11:47.365315",
-        "containers": {
-          "airflow": {
-            "mem_mb": 1336.3,
-            "cpu_pct": 3.67
-          },
-          "seatunnel-server": {
-            "mem_mb": 618.5,
-            "cpu_pct": 1.24
-          },
-          "postgres": {
-            "mem_mb": 688.1,
-            "cpu_pct": 37.08
-          },
-          "elasticsearch": {
-            "mem_mb": 1938.4,
-            "cpu_pct": 56.07
-          },
-          "starrocks": {
-            "mem_mb": 1639.4,
-            "cpu_pct": 13.87
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:12:04.443952",
-        "containers": {
-          "airflow": {
-            "mem_mb": 1358.8,
-            "cpu_pct": 4.72
-          },
-          "seatunnel-server": {
-            "mem_mb": 622.1,
-            "cpu_pct": 0.58
-          },
-          "postgres": {
-            "mem_mb": 687.1,
-            "cpu_pct": 37.37
-          },
-          "elasticsearch": {
-            "mem_mb": 1571.8,
-            "cpu_pct": 65.21
-          },
-          "starrocks": {
-            "mem_mb": 1625.1,
-            "cpu_pct": 1.57
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:12:21.522248",
-        "containers": {
-          "airflow": {
-            "mem_mb": 1358.8,
+            "mem_mb": 1347.6,
             "cpu_pct": 3.68
           },
           "seatunnel-server": {
-            "mem_mb": 622.3,
-            "cpu_pct": 1.39
-          },
-          "postgres": {
-            "mem_mb": 677.1,
-            "cpu_pct": 1.37
+            "mem_mb": 649.3,
+            "cpu_pct": 2.49
           },
           "elasticsearch": {
-            "mem_mb": 1572.9,
-            "cpu_pct": 3.92
-          },
-          "starrocks": {
-            "mem_mb": 1624.1,
-            "cpu_pct": 1.34
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:12:38.598552",
-        "containers": {
-          "legacy": {
-            "mem_mb": 24.8,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1359.9,
-            "cpu_pct": 15.6
-          },
-          "seatunnel-server": {
-            "mem_mb": 622.3,
-            "cpu_pct": 0.51
-          },
-          "postgres": {
-            "mem_mb": 676.8,
-            "cpu_pct": 1.69
-          },
-          "elasticsearch": {
-            "mem_mb": 1591.3,
-            "cpu_pct": 1.01
-          },
-          "starrocks": {
-            "mem_mb": 1647.6,
-            "cpu_pct": 1.27
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:12:55.670209",
-        "containers": {
-          "legacy": {
-            "mem_mb": 24.8,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1359.9,
-            "cpu_pct": 3.49
-          },
-          "seatunnel-server": {
-            "mem_mb": 622.1,
-            "cpu_pct": 0.55
-          },
-          "postgres": {
-            "mem_mb": 681.9,
-            "cpu_pct": 18.01
-          },
-          "elasticsearch": {
-            "mem_mb": 1601.5,
-            "cpu_pct": 0.51
-          },
-          "starrocks": {
-            "mem_mb": 1646.6,
-            "cpu_pct": 1.98
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:13:12.749132",
-        "containers": {
-          "legacy": {
-            "mem_mb": 24.8,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1382.4,
-            "cpu_pct": 3.34
-          },
-          "seatunnel-server": {
-            "mem_mb": 626.9,
-            "cpu_pct": 0.56
-          },
-          "postgres": {
-            "mem_mb": 677.1,
-            "cpu_pct": 1.57
-          },
-          "elasticsearch": {
-            "mem_mb": 1819.6,
-            "cpu_pct": 6.97
-          },
-          "starrocks": {
-            "mem_mb": 1654.8,
-            "cpu_pct": 3.67
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:13:29.826506",
-        "containers": {
-          "legacy": {
-            "mem_mb": 24.8,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1382.4,
-            "cpu_pct": 4.19
-          },
-          "seatunnel-server": {
-            "mem_mb": 626.6,
-            "cpu_pct": 0.5
-          },
-          "postgres": {
-            "mem_mb": 677.1,
-            "cpu_pct": 1.07
-          },
-          "elasticsearch": {
-            "mem_mb": 1866.8,
-            "cpu_pct": 9.28
-          },
-          "starrocks": {
-            "mem_mb": 1652.7,
-            "cpu_pct": 15.98
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:13:46.903874",
-        "containers": {
-          "legacy": {
-            "mem_mb": 24.8,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1382.4,
-            "cpu_pct": 3.52
-          },
-          "seatunnel-server": {
-            "mem_mb": 626.9,
-            "cpu_pct": 0.97
-          },
-          "postgres": {
-            "mem_mb": 682.4,
-            "cpu_pct": 32.07
-          },
-          "elasticsearch": {
-            "mem_mb": 1634.3,
-            "cpu_pct": 13.15
-          },
-          "starrocks": {
-            "mem_mb": 1652.7,
-            "cpu_pct": 4.64
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:14:03.991183",
-        "containers": {
-          "legacy": {
-            "mem_mb": 24.8,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1434.6,
-            "cpu_pct": 3.67
-          },
-          "seatunnel-server": {
-            "mem_mb": 629.2,
-            "cpu_pct": 2.14
-          },
-          "postgres": {
-            "mem_mb": 676.8,
-            "cpu_pct": 0.87
-          },
-          "elasticsearch": {
-            "mem_mb": 1719.3,
-            "cpu_pct": 36.41
-          },
-          "starrocks": {
-            "mem_mb": 1663.0,
-            "cpu_pct": 17.29
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:14:21.071132",
-        "containers": {
-          "legacy": {
-            "mem_mb": 24.8,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1406.0,
-            "cpu_pct": 6.8
-          },
-          "seatunnel-server": {
-            "mem_mb": 627.3,
-            "cpu_pct": 0.5
-          },
-          "postgres": {
-            "mem_mb": 676.6,
-            "cpu_pct": 2.2
-          },
-          "elasticsearch": {
-            "mem_mb": 1772.5,
-            "cpu_pct": 2.33
-          },
-          "starrocks": {
-            "mem_mb": 1681.4,
-            "cpu_pct": 6.94
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:14:38.148524",
-        "containers": {
-          "legacy": {
-            "mem_mb": 24.8,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1406.0,
-            "cpu_pct": 3.36
-          },
-          "seatunnel-server": {
-            "mem_mb": 627.6,
-            "cpu_pct": 0.53
-          },
-          "postgres": {
-            "mem_mb": 683.8,
-            "cpu_pct": 44.27
-          },
-          "elasticsearch": {
-            "mem_mb": 1772.5,
-            "cpu_pct": 0.67
-          },
-          "starrocks": {
-            "mem_mb": 1677.3,
-            "cpu_pct": 4.95
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:14:55.227715",
-        "containers": {
-          "legacy": {
-            "mem_mb": 24.8,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1406.0,
-            "cpu_pct": 5.12
-          },
-          "seatunnel-server": {
-            "mem_mb": 627.6,
-            "cpu_pct": 0.55
+            "mem_mb": 2082.8,
+            "cpu_pct": 10.29
           },
           "postgres": {
             "mem_mb": 677.0,
-            "cpu_pct": 1.88
-          },
-          "elasticsearch": {
-            "mem_mb": 1772.5,
-            "cpu_pct": 0.57
+            "cpu_pct": 6.48
           },
           "starrocks": {
-            "mem_mb": 1677.3,
-            "cpu_pct": 1.38
+            "mem_mb": 1941.5,
+            "cpu_pct": 2.13
           }
         }
       },
       {
-        "at": "2026-12-22 17:15:12.300645",
+        "at": "2026-12-22 23:45:57.275834",
         "containers": {
           "legacy": {
-            "mem_mb": 33.7,
+            "mem_mb": 24.8,
             "cpu_pct": 0.0
           },
           "airflow": {
-            "mem_mb": 1428.5,
-            "cpu_pct": 3.21
-          },
-          "seatunnel-server": {
-            "mem_mb": 627.6,
-            "cpu_pct": 0.97
-          },
-          "postgres": {
-            "mem_mb": 678.1,
-            "cpu_pct": 7.04
-          },
-          "elasticsearch": {
-            "mem_mb": 1636.4,
-            "cpu_pct": 5.14
-          },
-          "starrocks": {
-            "mem_mb": 1705.0,
-            "cpu_pct": 1.21
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:15:29.376002",
-        "containers": {
-          "legacy": {
-            "mem_mb": 33.7,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1429.5,
-            "cpu_pct": 3.26
-          },
-          "seatunnel-server": {
-            "mem_mb": 627.6,
-            "cpu_pct": 0.52
-          },
-          "postgres": {
-            "mem_mb": 684.9,
-            "cpu_pct": 42.57
-          },
-          "elasticsearch": {
-            "mem_mb": 1641.5,
-            "cpu_pct": 1.86
-          },
-          "starrocks": {
-            "mem_mb": 1702.9,
-            "cpu_pct": 11.25
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:15:46.450763",
-        "containers": {
-          "legacy": {
-            "mem_mb": 33.7,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1428.5,
-            "cpu_pct": 3.63
-          },
-          "seatunnel-server": {
-            "mem_mb": 627.8,
-            "cpu_pct": 0.94
-          },
-          "postgres": {
-            "mem_mb": 677.9,
-            "cpu_pct": 1.21
-          },
-          "elasticsearch": {
-            "mem_mb": 1640.4,
-            "cpu_pct": 5.01
-          },
-          "starrocks": {
-            "mem_mb": 1679.4,
-            "cpu_pct": 1.37
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:16:03.521251",
-        "containers": {
-          "legacy": {
-            "mem_mb": 33.7,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1452.0,
-            "cpu_pct": 3.43
-          },
-          "seatunnel-server": {
-            "mem_mb": 627.7,
-            "cpu_pct": 0.5
-          },
-          "postgres": {
-            "mem_mb": 678.1,
-            "cpu_pct": 1.11
-          },
-          "elasticsearch": {
-            "mem_mb": 1641.5,
-            "cpu_pct": 1.09
-          },
-          "starrocks": {
-            "mem_mb": 1692.7,
-            "cpu_pct": 1.68
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:16:20.594058",
-        "containers": {
-          "legacy": {
-            "mem_mb": 33.7,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1452.0,
-            "cpu_pct": 3.56
-          },
-          "seatunnel-server": {
-            "mem_mb": 627.6,
-            "cpu_pct": 0.48
-          },
-          "postgres": {
-            "mem_mb": 677.7,
-            "cpu_pct": 55.61
-          },
-          "elasticsearch": {
-            "mem_mb": 1641.5,
-            "cpu_pct": 3.63
-          },
-          "starrocks": {
-            "mem_mb": 1689.6,
-            "cpu_pct": 15.8
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:16:37.665238",
-        "containers": {
-          "legacy": {
-            "mem_mb": 33.7,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1452.0,
-            "cpu_pct": 3.3
-          },
-          "seatunnel-server": {
-            "mem_mb": 627.6,
-            "cpu_pct": 0.6
-          },
-          "postgres": {
-            "mem_mb": 678.2,
-            "cpu_pct": 1.32
-          },
-          "elasticsearch": {
-            "mem_mb": 1641.5,
-            "cpu_pct": 0.58
-          },
-          "starrocks": {
-            "mem_mb": 1689.6,
-            "cpu_pct": 1.25
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:16:54.735489",
-        "containers": {
-          "legacy": {
-            "mem_mb": 33.7,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1452.0,
-            "cpu_pct": 3.79
-          },
-          "seatunnel-server": {
-            "mem_mb": 627.8,
-            "cpu_pct": 0.53
-          },
-          "postgres": {
-            "mem_mb": 678.1,
-            "cpu_pct": 1.35
-          },
-          "elasticsearch": {
-            "mem_mb": 1641.5,
-            "cpu_pct": 0.58
-          },
-          "starrocks": {
-            "mem_mb": 1688.6,
-            "cpu_pct": 1.49
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:17:11.811248",
-        "containers": {
-          "legacy": {
-            "mem_mb": 33.7,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1474.6,
-            "cpu_pct": 17.79
-          },
-          "seatunnel-server": {
-            "mem_mb": 628.2,
-            "cpu_pct": 0.94
-          },
-          "postgres": {
-            "mem_mb": 678.1,
-            "cpu_pct": 52.43
-          },
-          "elasticsearch": {
-            "mem_mb": 1642.5,
-            "cpu_pct": 2.15
-          },
-          "starrocks": {
-            "mem_mb": 1693.7,
-            "cpu_pct": 15.69
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:17:28.881982",
-        "containers": {
-          "legacy": {
-            "mem_mb": 33.7,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1474.6,
-            "cpu_pct": 3.26
-          },
-          "seatunnel-server": {
-            "mem_mb": 627.8,
-            "cpu_pct": 0.55
-          },
-          "postgres": {
-            "mem_mb": 678.7,
-            "cpu_pct": 6.33
-          },
-          "elasticsearch": {
-            "mem_mb": 1642.5,
-            "cpu_pct": 1.96
-          },
-          "starrocks": {
-            "mem_mb": 1691.6,
-            "cpu_pct": 1.1
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:17:45.953187",
-        "containers": {
-          "legacy": {
-            "mem_mb": 33.7,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1475.6,
-            "cpu_pct": 17.42
-          },
-          "seatunnel-server": {
-            "mem_mb": 627.8,
-            "cpu_pct": 0.54
-          },
-          "postgres": {
-            "mem_mb": 678.4,
-            "cpu_pct": 1.35
-          },
-          "elasticsearch": {
-            "mem_mb": 1642.5,
-            "cpu_pct": 0.59
-          },
-          "starrocks": {
-            "mem_mb": 1691.6,
-            "cpu_pct": 1.17
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:18:03.026074",
-        "containers": {
-          "legacy": {
-            "mem_mb": 33.7,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1497.1,
-            "cpu_pct": 3.89
-          },
-          "seatunnel-server": {
-            "mem_mb": 628.3,
-            "cpu_pct": 0.48
-          },
-          "postgres": {
-            "mem_mb": 678.4,
-            "cpu_pct": 52.62
-          },
-          "elasticsearch": {
-            "mem_mb": 1643.5,
-            "cpu_pct": 5.33
-          },
-          "starrocks": {
-            "mem_mb": 1699.8,
-            "cpu_pct": 8.57
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:18:20.123984",
-        "containers": {
-          "legacy": {
-            "mem_mb": 33.7,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1498.1,
-            "cpu_pct": 3.4
-          },
-          "seatunnel-server": {
-            "mem_mb": 628.0,
-            "cpu_pct": 0.44
-          },
-          "postgres": {
-            "mem_mb": 678.4,
-            "cpu_pct": 6.4
-          },
-          "elasticsearch": {
-            "mem_mb": 1643.5,
-            "cpu_pct": 1.51
-          },
-          "starrocks": {
-            "mem_mb": 1695.7,
-            "cpu_pct": 5.31
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:18:37.194123",
-        "containers": {
-          "legacy": {
-            "mem_mb": 33.7,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1497.1,
-            "cpu_pct": 3.35
-          },
-          "seatunnel-server": {
-            "mem_mb": 628.2,
-            "cpu_pct": 1.12
-          },
-          "postgres": {
-            "mem_mb": 678.7,
-            "cpu_pct": 1.32
-          },
-          "elasticsearch": {
-            "mem_mb": 1643.5,
-            "cpu_pct": 0.51
-          },
-          "starrocks": {
-            "mem_mb": 1694.7,
-            "cpu_pct": 1.14
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:18:54.267394",
-        "containers": {
-          "legacy": {
-            "mem_mb": 33.7,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1498.1,
-            "cpu_pct": 3.77
-          },
-          "seatunnel-server": {
-            "mem_mb": 628.0,
-            "cpu_pct": 0.5
-          },
-          "postgres": {
-            "mem_mb": 678.5,
-            "cpu_pct": 52.7
-          },
-          "elasticsearch": {
-            "mem_mb": 1643.5,
-            "cpu_pct": 0.55
-          },
-          "starrocks": {
-            "mem_mb": 1694.7,
-            "cpu_pct": 1.15
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:19:11.337996",
-        "containers": {
-          "legacy": {
-            "mem_mb": 33.7,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1519.6,
-            "cpu_pct": 3.29
-          },
-          "seatunnel-server": {
-            "mem_mb": 628.7,
-            "cpu_pct": 0.67
-          },
-          "postgres": {
-            "mem_mb": 678.9,
-            "cpu_pct": 1.37
-          },
-          "elasticsearch": {
-            "mem_mb": 1643.5,
-            "cpu_pct": 1.83
-          },
-          "starrocks": {
-            "mem_mb": 1699.8,
-            "cpu_pct": 5.51
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:19:28.407201",
-        "containers": {
-          "legacy": {
-            "mem_mb": 33.7,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1519.6,
-            "cpu_pct": 3.57
-          },
-          "seatunnel-server": {
-            "mem_mb": 628.1,
-            "cpu_pct": 0.52
-          },
-          "postgres": {
-            "mem_mb": 678.9,
-            "cpu_pct": 1.41
-          },
-          "elasticsearch": {
-            "mem_mb": 1644.5,
-            "cpu_pct": 1.81
-          },
-          "starrocks": {
-            "mem_mb": 1695.7,
-            "cpu_pct": 1.1
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:19:45.482025",
-        "containers": {
-          "legacy": {
-            "mem_mb": 33.7,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1519.6,
-            "cpu_pct": 4.15
-          },
-          "seatunnel-server": {
-            "mem_mb": 628.1,
-            "cpu_pct": 0.5
-          },
-          "postgres": {
-            "mem_mb": 678.9,
-            "cpu_pct": 60.0
-          },
-          "elasticsearch": {
-            "mem_mb": 1644.5,
-            "cpu_pct": 0.62
-          },
-          "starrocks": {
-            "mem_mb": 1695.7,
-            "cpu_pct": 1.39
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:20:02.555469",
-        "containers": {
-          "legacy": {
-            "mem_mb": 40.6,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1542.1,
-            "cpu_pct": 8.5
-          },
-          "seatunnel-server": {
-            "mem_mb": 628.6,
-            "cpu_pct": 4.52
-          },
-          "postgres": {
-            "mem_mb": 679.3,
-            "cpu_pct": 1.97
-          },
-          "elasticsearch": {
-            "mem_mb": 1645.6,
-            "cpu_pct": 4.76
-          },
-          "starrocks": {
-            "mem_mb": 1713.2,
-            "cpu_pct": 21.59
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:20:19.699178",
-        "containers": {
-          "legacy": {
-            "mem_mb": 40.6,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1542.1,
-            "cpu_pct": 3.39
-          },
-          "seatunnel-server": {
-            "mem_mb": 628.6,
-            "cpu_pct": 0.52
-          },
-          "postgres": {
-            "mem_mb": 678.5,
-            "cpu_pct": 1.16
-          },
-          "elasticsearch": {
-            "mem_mb": 1645.6,
-            "cpu_pct": 1.6
-          },
-          "starrocks": {
-            "mem_mb": 1695.7,
-            "cpu_pct": 1.14
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:20:36.773485",
-        "containers": {
-          "legacy": {
-            "mem_mb": 40.6,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1542.1,
-            "cpu_pct": 6.51
-          },
-          "seatunnel-server": {
-            "mem_mb": 628.6,
-            "cpu_pct": 0.97
-          },
-          "postgres": {
-            "mem_mb": 679.0,
-            "cpu_pct": 60.43
-          },
-          "elasticsearch": {
-            "mem_mb": 1645.6,
-            "cpu_pct": 0.58
-          },
-          "starrocks": {
-            "mem_mb": 1695.7,
-            "cpu_pct": 3.29
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:20:53.851927",
-        "containers": {
-          "legacy": {
-            "mem_mb": 40.6,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1542.1,
-            "cpu_pct": 3.11
-          },
-          "seatunnel-server": {
-            "mem_mb": 628.4,
-            "cpu_pct": 0.53
-          },
-          "postgres": {
-            "mem_mb": 678.8,
-            "cpu_pct": 1.23
-          },
-          "elasticsearch": {
-            "mem_mb": 1645.6,
-            "cpu_pct": 3.31
-          },
-          "starrocks": {
-            "mem_mb": 1694.7,
-            "cpu_pct": 1.63
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:21:10.921847",
-        "containers": {
-          "legacy": {
-            "mem_mb": 40.6,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1564.7,
-            "cpu_pct": 3.95
-          },
-          "seatunnel-server": {
-            "mem_mb": 629.4,
-            "cpu_pct": 0.68
-          },
-          "postgres": {
-            "mem_mb": 678.9,
-            "cpu_pct": 1.2
-          },
-          "elasticsearch": {
-            "mem_mb": 1645.6,
-            "cpu_pct": 2.18
-          },
-          "starrocks": {
-            "mem_mb": 1698.8,
-            "cpu_pct": 1.16
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:21:28.001208",
-        "containers": {
-          "legacy": {
-            "mem_mb": 40.6,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1564.7,
-            "cpu_pct": 4.17
-          },
-          "seatunnel-server": {
-            "mem_mb": 629.0,
-            "cpu_pct": 0.46
-          },
-          "postgres": {
-            "mem_mb": 678.7,
-            "cpu_pct": 54.93
-          },
-          "elasticsearch": {
-            "mem_mb": 1646.6,
-            "cpu_pct": 1.44
-          },
-          "starrocks": {
-            "mem_mb": 1694.7,
-            "cpu_pct": 1.09
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:21:45.071404",
-        "containers": {
-          "legacy": {
-            "mem_mb": 40.6,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1564.7,
-            "cpu_pct": 3.38
-          },
-          "seatunnel-server": {
-            "mem_mb": 629.0,
-            "cpu_pct": 0.5
-          },
-          "postgres": {
-            "mem_mb": 678.5,
-            "cpu_pct": 1.23
-          },
-          "elasticsearch": {
-            "mem_mb": 1646.6,
-            "cpu_pct": 0.63
-          },
-          "starrocks": {
-            "mem_mb": 1694.7,
-            "cpu_pct": 1.21
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:22:02.143593",
-        "containers": {
-          "legacy": {
-            "mem_mb": 40.6,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1615.9,
-            "cpu_pct": 5.21
-          },
-          "seatunnel-server": {
-            "mem_mb": 629.7,
-            "cpu_pct": 23.47
-          },
-          "postgres": {
-            "mem_mb": 678.8,
-            "cpu_pct": 2.43
-          },
-          "elasticsearch": {
-            "mem_mb": 1646.6,
-            "cpu_pct": 2.81
-          },
-          "starrocks": {
-            "mem_mb": 1703.9,
-            "cpu_pct": 12.62
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:22:19.219041",
-        "containers": {
-          "legacy": {
-            "mem_mb": 40.6,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1587.2,
-            "cpu_pct": 3.72
-          },
-          "seatunnel-server": {
-            "mem_mb": 629.3,
-            "cpu_pct": 0.49
-          },
-          "postgres": {
-            "mem_mb": 678.8,
-            "cpu_pct": 55.28
-          },
-          "elasticsearch": {
-            "mem_mb": 1646.6,
-            "cpu_pct": 1.55
-          },
-          "starrocks": {
-            "mem_mb": 1700.9,
-            "cpu_pct": 1.11
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:22:36.292444",
-        "containers": {
-          "legacy": {
-            "mem_mb": 40.6,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1587.2,
-            "cpu_pct": 3.18
-          },
-          "seatunnel-server": {
-            "mem_mb": 629.4,
-            "cpu_pct": 0.5
-          },
-          "postgres": {
-            "mem_mb": 678.8,
-            "cpu_pct": 1.12
-          },
-          "elasticsearch": {
-            "mem_mb": 1646.6,
-            "cpu_pct": 0.27
-          },
-          "starrocks": {
-            "mem_mb": 1695.7,
-            "cpu_pct": 20.41
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:22:53.363624",
-        "containers": {
-          "legacy": {
-            "mem_mb": 40.6,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1587.2,
-            "cpu_pct": 3.53
-          },
-          "seatunnel-server": {
-            "mem_mb": 629.9,
-            "cpu_pct": 1.02
-          },
-          "postgres": {
-            "mem_mb": 678.9,
-            "cpu_pct": 6.25
-          },
-          "elasticsearch": {
-            "mem_mb": 1646.6,
-            "cpu_pct": 0.28
-          },
-          "starrocks": {
-            "mem_mb": 1696.8,
-            "cpu_pct": 1.23
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:23:10.436192",
-        "containers": {
-          "legacy": {
-            "mem_mb": 40.6,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1609.7,
-            "cpu_pct": 3.41
-          },
-          "seatunnel-server": {
-            "mem_mb": 630.4,
-            "cpu_pct": 0.99
-          },
-          "postgres": {
-            "mem_mb": 679.0,
-            "cpu_pct": 1.17
-          },
-          "elasticsearch": {
-            "mem_mb": 1646.6,
-            "cpu_pct": 0.46
-          },
-          "starrocks": {
-            "mem_mb": 1700.9,
-            "cpu_pct": 1.43
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:23:27.507549",
-        "containers": {
-          "legacy": {
-            "mem_mb": 40.6,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1609.7,
-            "cpu_pct": 5.46
-          },
-          "seatunnel-server": {
-            "mem_mb": 630.2,
-            "cpu_pct": 0.65
-          },
-          "postgres": {
-            "mem_mb": 679.1,
-            "cpu_pct": 2.51
-          },
-          "elasticsearch": {
-            "mem_mb": 1646.6,
-            "cpu_pct": 0.26
-          },
-          "starrocks": {
-            "mem_mb": 1698.8,
-            "cpu_pct": 1.73
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:23:44.577365",
-        "containers": {
-          "legacy": {
-            "mem_mb": 40.6,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1631.2,
-            "cpu_pct": 8.67
-          },
-          "seatunnel-server": {
-            "mem_mb": 629.8,
-            "cpu_pct": 0.46
-          },
-          "postgres": {
-            "mem_mb": 678.6,
-            "cpu_pct": 6.38
-          },
-          "elasticsearch": {
-            "mem_mb": 1646.6,
-            "cpu_pct": 3.31
-          },
-          "starrocks": {
-            "mem_mb": 1698.8,
-            "cpu_pct": 1.37
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:24:01.655314",
-        "containers": {
-          "legacy": {
-            "mem_mb": 40.6,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1631.2,
-            "cpu_pct": 8.7
-          },
-          "seatunnel-server": {
-            "mem_mb": 630.4,
-            "cpu_pct": 6.36
-          },
-          "postgres": {
-            "mem_mb": 678.6,
-            "cpu_pct": 1.94
-          },
-          "elasticsearch": {
-            "mem_mb": 1646.6,
-            "cpu_pct": 0.29
-          },
-          "starrocks": {
-            "mem_mb": 1703.9,
-            "cpu_pct": 5.23
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:24:18.728019",
-        "containers": {
-          "legacy": {
-            "mem_mb": 40.6,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1631.2,
-            "cpu_pct": 3.83
-          },
-          "seatunnel-server": {
-            "mem_mb": 630.1,
-            "cpu_pct": 0.49
-          },
-          "postgres": {
-            "mem_mb": 679.0,
-            "cpu_pct": 1.31
-          },
-          "elasticsearch": {
-            "mem_mb": 1646.6,
-            "cpu_pct": 0.28
-          },
-          "starrocks": {
-            "mem_mb": 1701.9,
-            "cpu_pct": 1.07
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:24:35.800376",
-        "containers": {
-          "legacy": {
-            "mem_mb": 40.6,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1631.2,
-            "cpu_pct": 3.13
-          },
-          "seatunnel-server": {
-            "mem_mb": 629.9,
-            "cpu_pct": 0.51
-          },
-          "postgres": {
-            "mem_mb": 678.8,
-            "cpu_pct": 1.78
-          },
-          "elasticsearch": {
-            "mem_mb": 1646.6,
-            "cpu_pct": 0.28
-          },
-          "starrocks": {
-            "mem_mb": 1702.9,
-            "cpu_pct": 1.39
-          }
-        }
-      },
-      {
-        "at": "2026-12-22 17:24:52.870864",
-        "containers": {
-          "legacy": {
-            "mem_mb": 40.6,
-            "cpu_pct": 0.0
-          },
-          "airflow": {
-            "mem_mb": 1631.2,
+            "mem_mb": 1348.6,
             "cpu_pct": 5.49
           },
           "seatunnel-server": {
-            "mem_mb": 630.2,
+            "mem_mb": 648.8,
+            "cpu_pct": 0.57
+          },
+          "elasticsearch": {
+            "mem_mb": 2145.3,
+            "cpu_pct": 12.09
+          },
+          "postgres": {
+            "mem_mb": 678.4,
+            "cpu_pct": 6.82
+          },
+          "starrocks": {
+            "mem_mb": 1940.5,
+            "cpu_pct": 16.06
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:46:14.345760",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1371.1,
+            "cpu_pct": 3.52
+          },
+          "seatunnel-server": {
+            "mem_mb": 654.7,
+            "cpu_pct": 0.65
+          },
+          "elasticsearch": {
+            "mem_mb": 2369.5,
+            "cpu_pct": 3.5
+          },
+          "postgres": {
+            "mem_mb": 676.9,
+            "cpu_pct": 1.12
+          },
+          "starrocks": {
+            "mem_mb": 1942.5,
+            "cpu_pct": 9.65
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:46:31.437427",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1371.1,
+            "cpu_pct": 3.49
+          },
+          "seatunnel-server": {
+            "mem_mb": 646.1,
+            "cpu_pct": 0.51
+          },
+          "elasticsearch": {
+            "mem_mb": 2057.2,
+            "cpu_pct": 4.33
+          },
+          "postgres": {
+            "mem_mb": 676.9,
+            "cpu_pct": 1.15
+          },
+          "starrocks": {
+            "mem_mb": 1945.6,
+            "cpu_pct": 9.36
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:46:48.514376",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1372.2,
+            "cpu_pct": 3.34
+          },
+          "seatunnel-server": {
+            "mem_mb": 646.4,
+            "cpu_pct": 0.6
+          },
+          "elasticsearch": {
+            "mem_mb": 2055.2,
             "cpu_pct": 0.57
           },
           "postgres": {
-            "mem_mb": 678.9,
-            "cpu_pct": 1.98
-          },
-          "elasticsearch": {
-            "mem_mb": 1646.6,
-            "cpu_pct": 0.29
+            "mem_mb": 677.1,
+            "cpu_pct": 1.17
           },
           "starrocks": {
-            "mem_mb": 1701.9,
+            "mem_mb": 1945.6,
             "cpu_pct": 1.13
           }
         }
       },
       {
-        "at": "2026-12-22 17:25:09.945723",
+        "at": "2026-12-22 23:47:05.587303",
         "containers": {
           "legacy": {
-            "mem_mb": 42.9,
+            "mem_mb": 24.8,
             "cpu_pct": 0.0
           },
           "airflow": {
-            "mem_mb": 1653.8,
-            "cpu_pct": 3.24
+            "mem_mb": 1394.7,
+            "cpu_pct": 4.1
           },
           "seatunnel-server": {
-            "mem_mb": 630.5,
-            "cpu_pct": 0.65
-          },
-          "postgres": {
-            "mem_mb": 678.9,
-            "cpu_pct": 6.22
+            "mem_mb": 644.8,
+            "cpu_pct": 0.59
           },
           "elasticsearch": {
-            "mem_mb": 1646.6,
-            "cpu_pct": 0.33
+            "mem_mb": 2070.5,
+            "cpu_pct": 2.57
+          },
+          "postgres": {
+            "mem_mb": 676.9,
+            "cpu_pct": 1.36
           },
           "starrocks": {
-            "mem_mb": 1710.1,
-            "cpu_pct": 15.84
+            "mem_mb": 1949.7,
+            "cpu_pct": 16.04
           }
         }
       },
       {
-        "at": "2026-12-22 17:25:27.028464",
+        "at": "2026-12-22 23:47:22.663180",
         "containers": {
+          "legacy": {
+            "mem_mb": 24.8,
+            "cpu_pct": 0.0
+          },
           "airflow": {
-            "mem_mb": 1653.8,
-            "cpu_pct": 6.55
+            "mem_mb": 1394.7,
+            "cpu_pct": 3.83
           },
           "seatunnel-server": {
-            "mem_mb": 631.4,
-            "cpu_pct": 3.63
-          },
-          "postgres": {
-            "mem_mb": 834.1,
-            "cpu_pct": 105.35
+            "mem_mb": 644.8,
+            "cpu_pct": 0.63
           },
           "elasticsearch": {
-            "mem_mb": 1646.6,
-            "cpu_pct": 0.32
+            "mem_mb": 2070.5,
+            "cpu_pct": 3.53
+          },
+          "postgres": {
+            "mem_mb": 676.7,
+            "cpu_pct": 2.33
           },
           "starrocks": {
-            "mem_mb": 1797.1,
-            "cpu_pct": 1.74
+            "mem_mb": 1953.8,
+            "cpu_pct": 5.99
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:47:39.750291",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1394.7,
+            "cpu_pct": 3.56
+          },
+          "seatunnel-server": {
+            "mem_mb": 644.7,
+            "cpu_pct": 0.75
+          },
+          "elasticsearch": {
+            "mem_mb": 2070.5,
+            "cpu_pct": 0.8
+          },
+          "postgres": {
+            "mem_mb": 676.5,
+            "cpu_pct": 1.14
+          },
+          "starrocks": {
+            "mem_mb": 1965.1,
+            "cpu_pct": 5.41
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:47:56.820665",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1394.7,
+            "cpu_pct": 5.33
+          },
+          "seatunnel-server": {
+            "mem_mb": 644.7,
+            "cpu_pct": 0.51
+          },
+          "elasticsearch": {
+            "mem_mb": 2071.6,
+            "cpu_pct": 0.55
+          },
+          "postgres": {
+            "mem_mb": 676.8,
+            "cpu_pct": 6.26
+          },
+          "starrocks": {
+            "mem_mb": 1961.0,
+            "cpu_pct": 18.3
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:48:13.891403",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1417.2,
+            "cpu_pct": 3.4
+          },
+          "seatunnel-server": {
+            "mem_mb": 645.1,
+            "cpu_pct": 0.8
+          },
+          "elasticsearch": {
+            "mem_mb": 2071.6,
+            "cpu_pct": 1.88
+          },
+          "postgres": {
+            "mem_mb": 676.9,
+            "cpu_pct": 1.12
+          },
+          "starrocks": {
+            "mem_mb": 1963.0,
+            "cpu_pct": 4.57
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:48:30.962028",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1418.2,
+            "cpu_pct": 3.27
+          },
+          "seatunnel-server": {
+            "mem_mb": 644.9,
+            "cpu_pct": 0.53
+          },
+          "elasticsearch": {
+            "mem_mb": 2072.6,
+            "cpu_pct": 2.82
+          },
+          "postgres": {
+            "mem_mb": 676.9,
+            "cpu_pct": 1.11
+          },
+          "starrocks": {
+            "mem_mb": 1964.0,
+            "cpu_pct": 6.22
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:48:48.036427",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1418.2,
+            "cpu_pct": 5.49
+          },
+          "seatunnel-server": {
+            "mem_mb": 645.0,
+            "cpu_pct": 0.76
+          },
+          "elasticsearch": {
+            "mem_mb": 2071.6,
+            "cpu_pct": 0.57
+          },
+          "postgres": {
+            "mem_mb": 677.1,
+            "cpu_pct": 7.39
+          },
+          "starrocks": {
+            "mem_mb": 1775.6,
+            "cpu_pct": 16.12
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:49:05.109327",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1440.8,
+            "cpu_pct": 18.02
+          },
+          "seatunnel-server": {
+            "mem_mb": 645.3,
+            "cpu_pct": 0.75
+          },
+          "elasticsearch": {
+            "mem_mb": 2080.8,
+            "cpu_pct": 1.86
+          },
+          "postgres": {
+            "mem_mb": 677.0,
+            "cpu_pct": 1.81
+          },
+          "starrocks": {
+            "mem_mb": 1763.3,
+            "cpu_pct": 1.2
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:49:22.196587",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1440.8,
+            "cpu_pct": 3.66
+          },
+          "seatunnel-server": {
+            "mem_mb": 645.1,
+            "cpu_pct": 0.56
+          },
+          "elasticsearch": {
+            "mem_mb": 2080.8,
+            "cpu_pct": 2.01
+          },
+          "postgres": {
+            "mem_mb": 677.0,
+            "cpu_pct": 1.93
+          },
+          "starrocks": {
+            "mem_mb": 1766.4,
+            "cpu_pct": 73.73
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:49:39.268815",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1441.8,
+            "cpu_pct": 5.36
+          },
+          "seatunnel-server": {
+            "mem_mb": 645.4,
+            "cpu_pct": 1.96
+          },
+          "elasticsearch": {
+            "mem_mb": 2080.8,
+            "cpu_pct": 0.6
+          },
+          "postgres": {
+            "mem_mb": 676.8,
+            "cpu_pct": 2.07
+          },
+          "starrocks": {
+            "mem_mb": 1764.4,
+            "cpu_pct": 1.83
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:49:56.343353",
+        "containers": {
+          "legacy": {
+            "mem_mb": 24.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1441.8,
+            "cpu_pct": 3.34
+          },
+          "seatunnel-server": {
+            "mem_mb": 645.2,
+            "cpu_pct": 0.55
+          },
+          "elasticsearch": {
+            "mem_mb": 2080.8,
+            "cpu_pct": 0.69
+          },
+          "postgres": {
+            "mem_mb": 677.3,
+            "cpu_pct": 1.37
+          },
+          "starrocks": {
+            "mem_mb": 1762.3,
+            "cpu_pct": 1.72
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:50:13.451176",
+        "containers": {
+          "legacy": {
+            "mem_mb": 33.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1464.3,
+            "cpu_pct": 5.76
+          },
+          "seatunnel-server": {
+            "mem_mb": 645.5,
+            "cpu_pct": 0.57
+          },
+          "elasticsearch": {
+            "mem_mb": 2082.8,
+            "cpu_pct": 7.2
+          },
+          "postgres": {
+            "mem_mb": 677.6,
+            "cpu_pct": 1.51
+          },
+          "starrocks": {
+            "mem_mb": 1763.3,
+            "cpu_pct": 1.28
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:50:30.526874",
+        "containers": {
+          "legacy": {
+            "mem_mb": 33.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1464.3,
+            "cpu_pct": 3.32
+          },
+          "seatunnel-server": {
+            "mem_mb": 645.3,
+            "cpu_pct": 0.48
+          },
+          "elasticsearch": {
+            "mem_mb": 2082.8,
+            "cpu_pct": 20.63
+          },
+          "postgres": {
+            "mem_mb": 677.3,
+            "cpu_pct": 1.09
+          },
+          "starrocks": {
+            "mem_mb": 1775.6,
+            "cpu_pct": 22.79
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:50:47.611323",
+        "containers": {
+          "legacy": {
+            "mem_mb": 33.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1464.3,
+            "cpu_pct": 3.59
+          },
+          "seatunnel-server": {
+            "mem_mb": 645.5,
+            "cpu_pct": 0.58
+          },
+          "elasticsearch": {
+            "mem_mb": 2082.8,
+            "cpu_pct": 0.59
+          },
+          "postgres": {
+            "mem_mb": 677.7,
+            "cpu_pct": 1.35
+          },
+          "starrocks": {
+            "mem_mb": 1774.6,
+            "cpu_pct": 1.27
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:51:04.693182",
+        "containers": {
+          "legacy": {
+            "mem_mb": 33.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1486.8,
+            "cpu_pct": 4.02
+          },
+          "seatunnel-server": {
+            "mem_mb": 646.0,
+            "cpu_pct": 1.03
+          },
+          "elasticsearch": {
+            "mem_mb": 2082.8,
+            "cpu_pct": 4.21
+          },
+          "postgres": {
+            "mem_mb": 677.6,
+            "cpu_pct": 6.88
+          },
+          "starrocks": {
+            "mem_mb": 1779.7,
+            "cpu_pct": 1.25
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:51:21.767852",
+        "containers": {
+          "legacy": {
+            "mem_mb": 33.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1486.8,
+            "cpu_pct": 3.4
+          },
+          "seatunnel-server": {
+            "mem_mb": 645.8,
+            "cpu_pct": 0.53
+          },
+          "elasticsearch": {
+            "mem_mb": 2083.8,
+            "cpu_pct": 1.83
+          },
+          "postgres": {
+            "mem_mb": 677.4,
+            "cpu_pct": 1.26
+          },
+          "starrocks": {
+            "mem_mb": 1779.7,
+            "cpu_pct": 43.68
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:51:38.844086",
+        "containers": {
+          "legacy": {
+            "mem_mb": 33.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1486.8,
+            "cpu_pct": 3.52
+          },
+          "seatunnel-server": {
+            "mem_mb": 645.8,
+            "cpu_pct": 0.66
+          },
+          "elasticsearch": {
+            "mem_mb": 2083.8,
+            "cpu_pct": 0.6
+          },
+          "postgres": {
+            "mem_mb": 677.8,
+            "cpu_pct": 1.26
+          },
+          "starrocks": {
+            "mem_mb": 1775.6,
+            "cpu_pct": 16.31
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:51:55.916569",
+        "containers": {
+          "legacy": {
+            "mem_mb": 33.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1486.8,
+            "cpu_pct": 4.47
+          },
+          "seatunnel-server": {
+            "mem_mb": 646.0,
+            "cpu_pct": 0.52
+          },
+          "elasticsearch": {
+            "mem_mb": 2082.8,
+            "cpu_pct": 0.57
+          },
+          "postgres": {
+            "mem_mb": 677.4,
+            "cpu_pct": 1.73
+          },
+          "starrocks": {
+            "mem_mb": 1775.6,
+            "cpu_pct": 1.16
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:52:12.988715",
+        "containers": {
+          "legacy": {
+            "mem_mb": 33.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1509.4,
+            "cpu_pct": 3.81
+          },
+          "seatunnel-server": {
+            "mem_mb": 646.8,
+            "cpu_pct": 0.53
+          },
+          "elasticsearch": {
+            "mem_mb": 2084.9,
+            "cpu_pct": 3.04
+          },
+          "postgres": {
+            "mem_mb": 677.6,
+            "cpu_pct": 1.32
+          },
+          "starrocks": {
+            "mem_mb": 1792.0,
+            "cpu_pct": 11.45
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:52:30.064747",
+        "containers": {
+          "legacy": {
+            "mem_mb": 33.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1509.4,
+            "cpu_pct": 5.26
+          },
+          "seatunnel-server": {
+            "mem_mb": 647.3,
+            "cpu_pct": 2.45
+          },
+          "elasticsearch": {
+            "mem_mb": 2083.8,
+            "cpu_pct": 1.47
+          },
+          "postgres": {
+            "mem_mb": 678.0,
+            "cpu_pct": 1.51
+          },
+          "starrocks": {
+            "mem_mb": 1778.7,
+            "cpu_pct": 1.64
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:52:47.133431",
+        "containers": {
+          "legacy": {
+            "mem_mb": 33.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1509.4,
+            "cpu_pct": 3.49
+          },
+          "seatunnel-server": {
+            "mem_mb": 646.9,
+            "cpu_pct": 0.53
+          },
+          "elasticsearch": {
+            "mem_mb": 2083.8,
+            "cpu_pct": 0.61
+          },
+          "postgres": {
+            "mem_mb": 677.8,
+            "cpu_pct": 1.2
+          },
+          "starrocks": {
+            "mem_mb": 1777.7,
+            "cpu_pct": 2.08
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:53:04.209153",
+        "containers": {
+          "legacy": {
+            "mem_mb": 33.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1530.9,
+            "cpu_pct": 3.78
+          },
+          "seatunnel-server": {
+            "mem_mb": 647.2,
+            "cpu_pct": 1.17
+          },
+          "elasticsearch": {
+            "mem_mb": 2083.8,
+            "cpu_pct": 7.92
+          },
+          "postgres": {
+            "mem_mb": 677.7,
+            "cpu_pct": 1.13
+          },
+          "starrocks": {
+            "mem_mb": 1792.0,
+            "cpu_pct": 13.07
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:53:21.291131",
+        "containers": {
+          "legacy": {
+            "mem_mb": 33.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1531.9,
+            "cpu_pct": 3.84
+          },
+          "seatunnel-server": {
+            "mem_mb": 647.5,
+            "cpu_pct": 0.5
+          },
+          "elasticsearch": {
+            "mem_mb": 2084.9,
+            "cpu_pct": 6.21
+          },
+          "postgres": {
+            "mem_mb": 677.5,
+            "cpu_pct": 6.82
+          },
+          "starrocks": {
+            "mem_mb": 1783.8,
+            "cpu_pct": 25.0
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:53:38.366521",
+        "containers": {
+          "legacy": {
+            "mem_mb": 33.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1531.9,
+            "cpu_pct": 3.53
+          },
+          "seatunnel-server": {
+            "mem_mb": 647.2,
+            "cpu_pct": 0.5
+          },
+          "elasticsearch": {
+            "mem_mb": 2084.9,
+            "cpu_pct": 0.55
+          },
+          "postgres": {
+            "mem_mb": 678.0,
+            "cpu_pct": 1.34
+          },
+          "starrocks": {
+            "mem_mb": 1778.7,
+            "cpu_pct": 1.32
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:53:55.437409",
+        "containers": {
+          "legacy": {
+            "mem_mb": 33.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1531.9,
+            "cpu_pct": 5.56
+          },
+          "seatunnel-server": {
+            "mem_mb": 647.7,
+            "cpu_pct": 1.04
+          },
+          "elasticsearch": {
+            "mem_mb": 2083.8,
+            "cpu_pct": 0.57
+          },
+          "postgres": {
+            "mem_mb": 677.8,
+            "cpu_pct": 2.13
+          },
+          "starrocks": {
+            "mem_mb": 1777.7,
+            "cpu_pct": 2.47
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:54:12.511822",
+        "containers": {
+          "legacy": {
+            "mem_mb": 33.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1554.4,
+            "cpu_pct": 3.49
+          },
+          "seatunnel-server": {
+            "mem_mb": 648.2,
+            "cpu_pct": 0.7
+          },
+          "elasticsearch": {
+            "mem_mb": 2084.9,
+            "cpu_pct": 1.78
+          },
+          "postgres": {
+            "mem_mb": 679.3,
+            "cpu_pct": 2.21
+          },
+          "starrocks": {
+            "mem_mb": 1778.7,
+            "cpu_pct": 1.19
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:54:29.584560",
+        "containers": {
+          "legacy": {
+            "mem_mb": 33.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1553.4,
+            "cpu_pct": 3.5
+          },
+          "seatunnel-server": {
+            "mem_mb": 647.7,
+            "cpu_pct": 1.07
+          },
+          "elasticsearch": {
+            "mem_mb": 2084.9,
+            "cpu_pct": 1.54
+          },
+          "postgres": {
+            "mem_mb": 677.8,
+            "cpu_pct": 1.12
+          },
+          "starrocks": {
+            "mem_mb": 1779.7,
+            "cpu_pct": 1.14
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:54:46.659618",
+        "containers": {
+          "legacy": {
+            "mem_mb": 33.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1554.4,
+            "cpu_pct": 5.25
+          },
+          "seatunnel-server": {
+            "mem_mb": 648.0,
+            "cpu_pct": 0.56
+          },
+          "elasticsearch": {
+            "mem_mb": 2085.9,
+            "cpu_pct": 0.53
+          },
+          "postgres": {
+            "mem_mb": 678.0,
+            "cpu_pct": 1.99
+          },
+          "starrocks": {
+            "mem_mb": 1777.7,
+            "cpu_pct": 1.35
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:55:03.731680",
+        "containers": {
+          "legacy": {
+            "mem_mb": 41.0,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1577.0,
+            "cpu_pct": 3.6
+          },
+          "seatunnel-server": {
+            "mem_mb": 648.3,
+            "cpu_pct": 0.72
+          },
+          "elasticsearch": {
+            "mem_mb": 2085.9,
+            "cpu_pct": 2.14
+          },
+          "postgres": {
+            "mem_mb": 678.1,
+            "cpu_pct": 1.3
+          },
+          "starrocks": {
+            "mem_mb": 1783.8,
+            "cpu_pct": 16.09
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:55:20.801286",
+        "containers": {
+          "legacy": {
+            "mem_mb": 41.0,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1577.0,
+            "cpu_pct": 3.77
+          },
+          "seatunnel-server": {
+            "mem_mb": 648.6,
+            "cpu_pct": 1.01
+          },
+          "elasticsearch": {
+            "mem_mb": 2084.9,
+            "cpu_pct": 0.36
+          },
+          "postgres": {
+            "mem_mb": 677.6,
+            "cpu_pct": 1.28
+          },
+          "starrocks": {
+            "mem_mb": 1778.7,
+            "cpu_pct": 2.66
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:55:37.874103",
+        "containers": {
+          "legacy": {
+            "mem_mb": 41.0,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1577.0,
+            "cpu_pct": 4.35
+          },
+          "seatunnel-server": {
+            "mem_mb": 648.3,
+            "cpu_pct": 0.61
+          },
+          "elasticsearch": {
+            "mem_mb": 2084.9,
+            "cpu_pct": 0.36
+          },
+          "postgres": {
+            "mem_mb": 678.1,
+            "cpu_pct": 1.43
+          },
+          "starrocks": {
+            "mem_mb": 1779.7,
+            "cpu_pct": 1.22
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:55:54.942712",
+        "containers": {
+          "legacy": {
+            "mem_mb": 41.0,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1577.0,
+            "cpu_pct": 4.08
+          },
+          "seatunnel-server": {
+            "mem_mb": 648.8,
+            "cpu_pct": 0.99
+          },
+          "elasticsearch": {
+            "mem_mb": 2085.9,
+            "cpu_pct": 3.52
+          },
+          "postgres": {
+            "mem_mb": 678.3,
+            "cpu_pct": 2.11
+          },
+          "starrocks": {
+            "mem_mb": 1781.8,
+            "cpu_pct": 16.46
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:56:12.016994",
+        "containers": {
+          "legacy": {
+            "mem_mb": 41.0,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1598.5,
+            "cpu_pct": 3.45
+          },
+          "seatunnel-server": {
+            "mem_mb": 649.0,
+            "cpu_pct": 0.56
+          },
+          "elasticsearch": {
+            "mem_mb": 2084.9,
+            "cpu_pct": 0.32
+          },
+          "postgres": {
+            "mem_mb": 677.7,
+            "cpu_pct": 1.17
+          },
+          "starrocks": {
+            "mem_mb": 1780.7,
+            "cpu_pct": 1.62
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:56:29.090478",
+        "containers": {
+          "legacy": {
+            "mem_mb": 41.0,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1598.5,
+            "cpu_pct": 3.2
+          },
+          "seatunnel-server": {
+            "mem_mb": 649.3,
+            "cpu_pct": 1.14
+          },
+          "elasticsearch": {
+            "mem_mb": 2085.9,
+            "cpu_pct": 0.46
+          },
+          "postgres": {
+            "mem_mb": 678.0,
+            "cpu_pct": 6.27
+          },
+          "starrocks": {
+            "mem_mb": 1782.8,
+            "cpu_pct": 1.11
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:56:46.167709",
+        "containers": {
+          "legacy": {
+            "mem_mb": 41.0,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1598.5,
+            "cpu_pct": 4.15
+          },
+          "seatunnel-server": {
+            "mem_mb": 648.9,
+            "cpu_pct": 0.54
+          },
+          "elasticsearch": {
+            "mem_mb": 2084.9,
+            "cpu_pct": 0.3
+          },
+          "postgres": {
+            "mem_mb": 677.9,
+            "cpu_pct": 1.37
+          },
+          "starrocks": {
+            "mem_mb": 1780.7,
+            "cpu_pct": 1.8
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:57:03.238041",
+        "containers": {
+          "legacy": {
+            "mem_mb": 41.0,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1621.0,
+            "cpu_pct": 3.95
+          },
+          "seatunnel-server": {
+            "mem_mb": 649.6,
+            "cpu_pct": 0.58
+          },
+          "elasticsearch": {
+            "mem_mb": 2085.9,
+            "cpu_pct": 0.43
+          },
+          "postgres": {
+            "mem_mb": 678.1,
+            "cpu_pct": 1.86
+          },
+          "starrocks": {
+            "mem_mb": 1786.9,
+            "cpu_pct": 16.51
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:57:20.334576",
+        "containers": {
+          "legacy": {
+            "mem_mb": 41.0,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1621.0,
+            "cpu_pct": 3.63
+          },
+          "seatunnel-server": {
+            "mem_mb": 649.4,
+            "cpu_pct": 0.57
+          },
+          "elasticsearch": {
+            "mem_mb": 2085.9,
+            "cpu_pct": 0.38
+          },
+          "postgres": {
+            "mem_mb": 677.7,
+            "cpu_pct": 1.13
+          },
+          "starrocks": {
+            "mem_mb": 1781.8,
+            "cpu_pct": 2.76
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:57:37.408239",
+        "containers": {
+          "legacy": {
+            "mem_mb": 41.0,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1621.0,
+            "cpu_pct": 3.46
+          },
+          "seatunnel-server": {
+            "mem_mb": 649.1,
+            "cpu_pct": 0.52
+          },
+          "elasticsearch": {
+            "mem_mb": 2085.9,
+            "cpu_pct": 0.58
+          },
+          "postgres": {
+            "mem_mb": 677.3,
+            "cpu_pct": 1.59
+          },
+          "starrocks": {
+            "mem_mb": 1782.8,
+            "cpu_pct": 15.94
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:57:54.479558",
+        "containers": {
+          "legacy": {
+            "mem_mb": 41.0,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1621.0,
+            "cpu_pct": 3.81
+          },
+          "seatunnel-server": {
+            "mem_mb": 649.6,
+            "cpu_pct": 1.07
+          },
+          "elasticsearch": {
+            "mem_mb": 2085.9,
+            "cpu_pct": 0.34
+          },
+          "postgres": {
+            "mem_mb": 677.7,
+            "cpu_pct": 6.27
+          },
+          "starrocks": {
+            "mem_mb": 1779.7,
+            "cpu_pct": 1.29
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:58:11.551387",
+        "containers": {
+          "legacy": {
+            "mem_mb": 41.0,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1643.5,
+            "cpu_pct": 3.65
+          },
+          "seatunnel-server": {
+            "mem_mb": 649.7,
+            "cpu_pct": 0.56
+          },
+          "elasticsearch": {
+            "mem_mb": 2085.9,
+            "cpu_pct": 0.32
+          },
+          "postgres": {
+            "mem_mb": 677.1,
+            "cpu_pct": 1.21
+          },
+          "starrocks": {
+            "mem_mb": 1780.7,
+            "cpu_pct": 1.55
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:58:28.624885",
+        "containers": {
+          "legacy": {
+            "mem_mb": 41.0,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1643.5,
+            "cpu_pct": 3.6
+          },
+          "seatunnel-server": {
+            "mem_mb": 649.6,
+            "cpu_pct": 0.61
+          },
+          "elasticsearch": {
+            "mem_mb": 2085.9,
+            "cpu_pct": 0.32
+          },
+          "postgres": {
+            "mem_mb": 677.5,
+            "cpu_pct": 1.2
+          },
+          "starrocks": {
+            "mem_mb": 1782.8,
+            "cpu_pct": 1.34
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:58:45.692761",
+        "containers": {
+          "legacy": {
+            "mem_mb": 41.0,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1643.5,
+            "cpu_pct": 3.74
+          },
+          "seatunnel-server": {
+            "mem_mb": 649.8,
+            "cpu_pct": 0.48
+          },
+          "elasticsearch": {
+            "mem_mb": 2085.9,
+            "cpu_pct": 3.27
+          },
+          "postgres": {
+            "mem_mb": 677.5,
+            "cpu_pct": 6.49
+          },
+          "starrocks": {
+            "mem_mb": 1781.8,
+            "cpu_pct": 15.76
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:59:02.764994",
+        "containers": {
+          "legacy": {
+            "mem_mb": 41.0,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1666.0,
+            "cpu_pct": 3.93
+          },
+          "seatunnel-server": {
+            "mem_mb": 650.5,
+            "cpu_pct": 10.81
+          },
+          "elasticsearch": {
+            "mem_mb": 2084.9,
+            "cpu_pct": 0.32
+          },
+          "postgres": {
+            "mem_mb": 677.4,
+            "cpu_pct": 1.23
+          },
+          "starrocks": {
+            "mem_mb": 1781.8,
+            "cpu_pct": 4.68
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:59:19.835775",
+        "containers": {
+          "legacy": {
+            "mem_mb": 41.0,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1666.0,
+            "cpu_pct": 3.43
+          },
+          "seatunnel-server": {
+            "mem_mb": 650.5,
+            "cpu_pct": 1.03
+          },
+          "elasticsearch": {
+            "mem_mb": 2084.9,
+            "cpu_pct": 0.37
+          },
+          "postgres": {
+            "mem_mb": 677.3,
+            "cpu_pct": 1.09
+          },
+          "starrocks": {
+            "mem_mb": 1781.8,
+            "cpu_pct": 1.17
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:59:36.905546",
+        "containers": {
+          "legacy": {
+            "mem_mb": 41.0,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1666.0,
+            "cpu_pct": 3.86
+          },
+          "seatunnel-server": {
+            "mem_mb": 649.9,
+            "cpu_pct": 0.55
+          },
+          "elasticsearch": {
+            "mem_mb": 2084.9,
+            "cpu_pct": 0.3
+          },
+          "postgres": {
+            "mem_mb": 677.2,
+            "cpu_pct": 1.29
+          },
+          "starrocks": {
+            "mem_mb": 1780.7,
+            "cpu_pct": 16.46
+          }
+        }
+      },
+      {
+        "at": "2026-12-22 23:59:53.982438",
+        "containers": {
+          "legacy": {
+            "mem_mb": 41.0,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1666.0,
+            "cpu_pct": 8.2
+          },
+          "seatunnel-server": {
+            "mem_mb": 649.9,
+            "cpu_pct": 0.52
+          },
+          "elasticsearch": {
+            "mem_mb": 2084.9,
+            "cpu_pct": 0.28
+          },
+          "postgres": {
+            "mem_mb": 677.6,
+            "cpu_pct": 2.98
+          },
+          "starrocks": {
+            "mem_mb": 1780.7,
+            "cpu_pct": 1.15
+          }
+        }
+      },
+      {
+        "at": "2026-12-23 00:00:11.051316",
+        "containers": {
+          "legacy": {
+            "mem_mb": 36.8,
+            "cpu_pct": 0.0
+          },
+          "airflow": {
+            "mem_mb": 1688.6,
+            "cpu_pct": 3.7
+          },
+          "seatunnel-server": {
+            "mem_mb": 650.8,
+            "cpu_pct": 0.48
+          },
+          "elasticsearch": {
+            "mem_mb": 2085.9,
+            "cpu_pct": 0.37
+          },
+          "postgres": {
+            "mem_mb": 677.6,
+            "cpu_pct": 1.96
+          },
+          "starrocks": {
+            "mem_mb": 1781.8,
+            "cpu_pct": 1.31
+          }
+        }
+      },
+      {
+        "at": "2026-12-23 00:00:28.123876",
+        "containers": {
+          "airflow": {
+            "mem_mb": 1688.6,
+            "cpu_pct": 6.36
+          },
+          "seatunnel-server": {
+            "mem_mb": 650.6,
+            "cpu_pct": 0.6
+          },
+          "elasticsearch": {
+            "mem_mb": 2084.9,
+            "cpu_pct": 0.33
+          },
+          "postgres": {
+            "mem_mb": 823.3,
+            "cpu_pct": 106.05
+          },
+          "starrocks": {
+            "mem_mb": 1882.1,
+            "cpu_pct": 10.08
           }
         }
       }
     ]
   },
   "benchmark": {
-    "reference_time": "2026-12-22 17:25:21.480464",
+    "reference_time": "2026-12-23 00:00:19.647194",
     "timed_runs": 5,
     "tolerance": "0.01",
     "note": "Measured on the demo stack with synthetic data; client-side wall time including fetching rows.",
@@ -2772,47 +4956,47 @@
           "postgres": "9df2ca483c1fa198c599cd298a21a2f06d85360c7ab0088dc78729057cdb8681"
         },
         "starrocks_ms": [
-          199.4,
-          197.5,
-          258.1,
-          242.9,
-          244.8
+          189.8,
+          201.5,
+          190.2,
+          200.5,
+          207.4
         ],
         "postgres_ms": [
-          1363.6,
-          1334.8,
-          1320.6,
-          1319.9,
-          1334.0
+          1330.1,
+          1333.2,
+          1339.0,
+          1314.0,
+          1361.4
         ],
-        "starrocks_median_ms": 242.9,
-        "postgres_median_ms": 1334.0
+        "starrocks_median_ms": 200.5,
+        "postgres_median_ms": 1333.2
       },
       {
         "id": "order_volume_per_fund_per_hour_30d",
         "title": "Order volume per Fund per hour, last 30 days",
-        "rows": 7040,
+        "rows": 6970,
         "answers_match": true,
         "answer_sha256": {
-          "starrocks": "f89eada76b3f047b4bd3b04aa8aa1276bfa75a0fd05b936207f1645e55724d8e",
-          "postgres": "f89eada76b3f047b4bd3b04aa8aa1276bfa75a0fd05b936207f1645e55724d8e"
+          "starrocks": "095fe47e8a4ce11befd88de2830ce47fe129e0e5f60a0149c5ade95f9f92be86",
+          "postgres": "095fe47e8a4ce11befd88de2830ce47fe129e0e5f60a0149c5ade95f9f92be86"
         },
         "starrocks_ms": [
-          115.8,
-          98.5,
-          124.5,
-          95.9,
-          100.1
+          106.6,
+          100.2,
+          99.3,
+          95.6,
+          94.8
         ],
         "postgres_ms": [
-          250.2,
-          249.0,
-          250.3,
-          258.0,
-          252.0
+          251.2,
+          251.7,
+          248.3,
+          268.2,
+          250.3
         ],
-        "starrocks_median_ms": 100.1,
-        "postgres_median_ms": 250.3
+        "starrocks_median_ms": 99.3,
+        "postgres_median_ms": 251.2
       }
     ]
   },

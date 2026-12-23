@@ -112,6 +112,9 @@ def fund_price_series(volume: Volume, end: date, seed: int) -> dict[tuple[str, d
 def history_orders(volume: Volume, prices: dict, start: datetime, rng: random.Random, n: int) -> list[dict]:
     funds = fund_ids(volume)
     span = volume.history_days * 86_400
+    # History ends at midnight UTC; no update may land after it, or a copy that saves the
+    # newest update time would sit in the future and skip the first live Orders.
+    history_end = start + timedelta(seconds=span) - timedelta(microseconds=1)
     docs = []
     for _ in range(n):
         created = start + timedelta(seconds=rng.uniform(0, span))
@@ -119,7 +122,7 @@ def history_orders(volume: Volume, prices: dict, start: datetime, rng: random.Ra
         price = prices[(fund, created.date())]
         units = round(rng.uniform(1, 500), 4)
         status = rng.choices(("filled", "cancelled"), weights=(0.9, 0.1))[0]
-        updated = created + timedelta(seconds=rng.randint(5, 600))
+        updated = min(created + timedelta(seconds=rng.randint(5, 600)), history_end)
         docs.append({
             "order_id": str(uuid.UUID(int=rng.getrandbits(128))),
             "investor_id": f"I{rng.randint(1, volume.investors):06d}",

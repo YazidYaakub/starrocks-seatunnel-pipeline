@@ -37,7 +37,9 @@ RUN curl -fsSL -o lib/mysql-connector-j.jar \
 # REST API to 8090. Keep the server's heap within the container memory limit.
 RUN sed -i 's/port: 8080/port: 8090/' config/seatunnel.yaml \
  && grep -q 'port: 8090' config/seatunnel.yaml \
- && sed -i -E 's/^-Xms.*/-Xms512m/; s/^-Xmx.*/-Xmx1536m/' config/jvm_options
+ && sed -i -E 's/^-Xms.*/-Xms512m/; s/^-Xmx.*/-Xmx1536m/' config/jvm_options \
+ && sed -i 's/^rootLogger.appenderRef.file.ref = fileAppender$/rootLogger.appenderRef.file.ref = routingAppender/' config/log4j2.properties \
+ && grep -q 'appenderRef.file.ref = routingAppender' config/log4j2.properties
 
 ENTRYPOINT ["./bin/seatunnel.sh"]
 CMD ["--help"]
