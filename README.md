@@ -45,9 +45,9 @@ Recorded on one 4 vCPU / 16 GB machine:
 
 | | StarRocks (Modern) | Postgres (Legacy) |
 |---|---|---|
-| How old the newest Order was, typically | 32 s | 140 s |
-| Assets under management per Fund per day | 201 ms | 1,333 ms |
-| Order volume per Fund per hour, last 30 days | 99 ms | 251 ms |
+| How old the newest Order was, typically | 33 s | 129 s |
+| Assets under management per Fund per day | 245 ms | 1,380 ms |
+| Order volume per Fund per hour, last 30 days | 99 ms | 264 ms |
 
 In the Failure drill, the next Batch re-read the crashed Batch's window and nothing was lost. StarRocks caught the late update inside its 2-minute re-read window; Postgres missed both late updates.
 

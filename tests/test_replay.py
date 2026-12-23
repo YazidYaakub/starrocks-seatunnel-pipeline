@@ -166,3 +166,15 @@ def test_rejects_an_unknown_schema_version(page, base_url):
     page.wait_for_selector("#error:not([hidden])")
     assert "version 99" in page.text_content("#error")
     assert page.is_disabled("#play")
+
+
+def test_published_log_shows_job_lines_first(page, base_url):
+    page.goto(base_url + "?recording=../recordings/run.json")
+    page.wait_for_selector("#play:not([disabled])")
+    page.click("#tl li:nth-child(3) button")
+    page.wait_for_selector("#detail:not([hidden])")
+    key = page.text_content("#pane-log .log-key")
+    assert "turned from state" in key and "TaskLocation" not in key
+    assert page.is_hidden("#pane-log details pre")
+    page.click("#pane-log summary")
+    assert "TaskLocation" in page.text_content("#pane-log details pre")
