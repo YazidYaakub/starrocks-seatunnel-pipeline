@@ -61,7 +61,7 @@ Needs Docker and about 8 GB of free memory.
 make run       # a full Run, about 25 minutes; writes and checks recordings/run.json
 make drill     # a Failure drill
 make replay    # the Replay at http://localhost:8000/replay/
-make superset  # optional: Superset dashboards on StarRocks
+make superset  # rebuild the Superset dashboard on the Gold layer by hand (a Run does it itself)
 make test
 ```
 

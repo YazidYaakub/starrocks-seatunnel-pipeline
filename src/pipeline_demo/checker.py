@@ -181,6 +181,26 @@ def _check_layers(recording: dict, failures: list[str]) -> None:
             failures.append(f"Benchmark {q.get('id')}: Gold timing missing")
 
 
+def _check_dashboards(recording: dict, failures: list[str]) -> None:
+    """Version 2 Runs time each Benchmark question's chart on every dashboard
+    tool, with an image of each dashboard."""
+    questions = [q.get("id") for q in (recording.get("benchmark") or {}).get("questions", [])]
+    if not questions:
+        return
+    tools = recording.get("dashboards") or {}
+    for tool in ("superset",):
+        d = tools.get(tool)
+        if not d:
+            failures.append(f"no {tool.capitalize()} Dashboard load times recorded")
+            continue
+        timed = {c.get("id"): c.get("median_ms") for c in d.get("charts") or []}
+        for q in questions:
+            if not timed.get(q):
+                failures.append(f"{tool.capitalize()}: no Dashboard load time for {q}")
+        if not d.get("image"):
+            failures.append(f"{tool.capitalize()}: no dashboard image")
+
+
 def check(recording: dict) -> list[str]:
     """Returns a list of failures; an empty list means the Recording passes."""
     failures: list[str] = []
@@ -208,6 +228,7 @@ def check(recording: dict) -> list[str]:
     if version >= 2 and recording.get("kind") in ("run", "drill"):
         _check_silver_vs_postgres(recording, failures)
         _check_layers(recording, failures)
+        _check_dashboards(recording, failures)
 
     if not recording.get("counts"):
         failures.append("no final counts recorded")

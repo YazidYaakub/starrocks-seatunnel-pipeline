@@ -3,7 +3,7 @@
 VOLUME ?= published
 LIVE   ?= 600
 
-up:            ## Build and start the stack (Elasticsearch, StarRocks, SeaTunnel server, Postgres, Airflow)
+up:            ## Build and start the stack (Elasticsearch, StarRocks, SeaTunnel server, Postgres, Airflow, Superset)
 	docker compose up -d --build --wait
 
 down:          ## Stop the stack (keeps data volumes)
@@ -23,8 +23,8 @@ check:         ## Check every Recording in out/ and recordings/
 test:          ## Run the tests
 	uv run pytest -q
 
-superset:      ## Optional: start Superset (profile superset) with its starting dashboard on http://localhost:8088
-	docker compose --profile superset up -d --build --wait superset
+superset:      ## Build Superset's dashboard on the Gold layer by hand (a Run does this itself): http://localhost:8088
+	docker compose up -d --build --wait superset
 	uv run python -m pipeline_demo.superset
 
 replay:        ## Serve the Replay at http://localhost:8000/replay/

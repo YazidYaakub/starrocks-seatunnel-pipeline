@@ -277,5 +277,42 @@
     }
    }
   }
+ },
+ "dashboards": {
+  "superset": {
+   "tool": "Superset",
+   "store": "StarRocks Gold",
+   "timed_runs": 5,
+   "cache": "off (force)",
+   "charts": [
+    {
+     "id": "aum_per_fund_per_day",
+     "title": "aum_per_fund_per_day",
+     "rows": 0,
+     "ms": [
+      60.0,
+      60.0,
+      60.0,
+      60.0,
+      60.0
+     ],
+     "median_ms": 60.0
+    },
+    {
+     "id": "order_volume_per_fund_per_hour_30d",
+     "title": "order_volume_per_fund_per_hour_30d",
+     "rows": 0,
+     "ms": [
+      60.0,
+      60.0,
+      60.0,
+      60.0,
+      60.0
+     ],
+     "median_ms": 80.0
+    }
+   ],
+   "image": "run-v2-pass-superset.jpg"
+  }
  }
 }

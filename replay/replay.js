@@ -545,6 +545,39 @@ function race(run) {
   }));
 }
 
+// How long each dashboard tool takes to fetch a chart's data, cache off, and
+// one image of each dashboard (Recording version 2).
+const TOOLS = { superset: { name: "Superset", cls: "gold" } };
+
+function renderDashboards(r) {
+  const d = r.dashboards || {};
+  const tools = Object.keys(TOOLS).filter((t) => d[t]);
+  $("dash").hidden = !tools.length;
+  if (!tools.length) return;
+  const first = d[tools[0]];
+  $("dash-note").textContent = `Each chart's data request as the dashboard makes it, timed through the tool's API with caching off: ` +
+    tools.map((t) => `${TOOLS[t].name} on ${d[t].store}`).join(" and ") +
+    `. Median of ${first.timed_runs} requests; wall time on the demo machine.`;
+  const ids = [...new Set(tools.flatMap((t) => d[t].charts.map((c) => c.id)))];
+  const most = Math.max(...tools.flatMap((t) => d[t].charts.map((c) => c.median_ms)));
+  $("dash-race").replaceChildren(...ids.map((id) => {
+    const title = tools.map((t) => d[t].charts.find((c) => c.id === id)?.title).find(Boolean) || id;
+    return el("div", { class: "q" }, el("h3", {}, title),
+      ...tools.map((t) => {
+        const c = d[t].charts.find((x) => x.id === id);
+        return el("div", { class: "lane " + TOOLS[t].cls },
+          el("span", {}, TOOLS[t].name),
+          el("div", { class: "track" }, el("i", { style: `--w:${c ? (c.median_ms / most) * 100 : 0}%` })),
+          el("span", { class: "ms" }, c ? `${fmt(Math.round(c.median_ms))} ms` : "not timed"));
+      }));
+  }));
+  const base = new URL(recordingUrl(), location.href);
+  $("dash-shots").replaceChildren(...tools.filter((t) => d[t].image).map((t) => el("figure", {},
+    el("img", { src: new URL(d[t].image, base).href, loading: "lazy",
+      alt: `The ${TOOLS[t].name} dashboard with both Benchmark charts, as it looked after the Run.` }),
+    el("figcaption", {}, `${TOOLS[t].name} on ${d[t].store}, after the Run.`))));
+}
+
 function renderDrill(r) {
   const d = r.drill;
   $("drill").hidden = !d;
@@ -607,7 +640,7 @@ async function load(url) {
     }
     rec = r;
     model = buildModel(r);
-    renderIntro(r); renderTimeline(r); renderBench(r); renderDrill(r); renderEnd(r);
+    renderIntro(r); renderTimeline(r); renderBench(r); renderDashboards(r); renderDrill(r); renderEnd(r);
     $("play-label").textContent = "Play the Run";
     await document.fonts.ready;
     drawDiagram();
