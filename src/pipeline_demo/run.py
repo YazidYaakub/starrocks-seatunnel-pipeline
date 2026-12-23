@@ -21,6 +21,7 @@ import os
 import platform
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from datetime import datetime
@@ -379,4 +380,9 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except subprocess.CalledProcessError as e:
+        # the commands run with captured output; show why the failing one failed
+        print((e.stderr or e.stdout or "")[-4000:], file=sys.stderr)
+        raise

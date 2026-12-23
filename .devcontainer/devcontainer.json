@@ -14,6 +14,8 @@
     "storage": "32gb"
   },
   "postCreateCommand": "curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uv sync",
+  // The images do not fit the 32 GB disk; keep Docker storage on the /tmp disk.
+  "postStartCommand": "bash .devcontainer/use-tmp-disk.sh",
   "forwardPorts": [8000, 8081],
   "portsAttributes": {
     "8000": { "label": "Replay" },

@@ -8,11 +8,14 @@ ARG SEATUNNEL_SHA512=ca855b7934c375146cdaec9ff0f86e030350210b1391c4fbebea10d4720
 ENV SEATUNNEL_HOME=/opt/seatunnel
 WORKDIR /opt
 
+# The Apache CDN is fast but keeps only recent releases; the archive keeps every
+# release but can stall (seen in Codespaces), so try the CDN first.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends curl ca-certificates \
  && rm -rf /var/lib/apt/lists/* \
- && curl -fsSL -o seatunnel.tar.gz \
-      "https://archive.apache.org/dist/seatunnel/${SEATUNNEL_VERSION}/apache-seatunnel-${SEATUNNEL_VERSION}-bin.tar.gz" \
+ && TARBALL="seatunnel/${SEATUNNEL_VERSION}/apache-seatunnel-${SEATUNNEL_VERSION}-bin.tar.gz" \
+ && { curl -fsSL --connect-timeout 20 --max-time 600 -o seatunnel.tar.gz "https://dlcdn.apache.org/${TARBALL}" \
+   || curl -fsSL --connect-timeout 20 --retry 3 -o seatunnel.tar.gz "https://archive.apache.org/dist/${TARBALL}"; } \
  && echo "${SEATUNNEL_SHA512}  seatunnel.tar.gz" | sha512sum -c - \
  && tar -xzf seatunnel.tar.gz \
  && mv "apache-seatunnel-${SEATUNNEL_VERSION}" seatunnel \
