@@ -39,9 +39,21 @@ jobs:
         run: |
           mkdir -p _site/replay _site/recordings
           cp -R replay/index.html replay/replay.css replay/replay.js replay/fonts _site/replay/
+          cp replay/preview.jpg _site/replay/
           cp recordings/*.json _site/recordings/
-          printf '%s\n' '<!DOCTYPE html><meta charset="utf-8"><title>Pipeline Replay</title>' \
-            '<meta http-equiv="refresh" content="0; url=replay/"><a href="replay/">Open the Pipeline Replay</a>' > _site/index.html
+          # each Recording's dashboard screenshots, which the Replay shows
+          for f in recordings/*.json; do
+            imgs=$(jq -r '.dashboards // {} | .[].image' "$f") || exit 1
+            for img in $imgs; do
+              cp "recordings/$img" _site/recordings/ || { echo "::error::$f names $img, which is missing."; exit 1; }
+            done
+          done
+          # the address people share is the root: give it the Replay's link preview too
+          { echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+            echo '<title>Pipeline Replay: two pipelines, one stream of Orders</title>'
+            sed -n '/<meta property="og:type"/,/<meta name="twitter:card"/p' replay/index.html
+            echo '<meta http-equiv="refresh" content="0; url=replay/"></head>'
+            echo '<body><a href="replay/">Open the Pipeline Replay</a></body></html>'; } > _site/index.html
           find _site -type f | sort
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

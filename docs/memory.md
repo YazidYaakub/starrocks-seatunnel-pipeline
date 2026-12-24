@@ -1,5 +1,7 @@
 # Memory budget
 
+## Before the layers (2026-12-22)
+
 Measured on the Run machine (Azure Standard_D4as_v4: 4 vCPU, 16 GB) during the published Runs of 2026-12-22, at the ADR 0006 volume. Peaks come from `docker stats`, sampled every 15 s and stored in each Recording under `resources`.
 
 | Service | Limit | Peak, clean Run | Peak, Failure drill |
