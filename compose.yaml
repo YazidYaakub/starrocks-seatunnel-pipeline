@@ -95,7 +95,7 @@ services:
       ES_URL_FOR_SEATUNNEL: http://elasticsearch:9200
     ports:
       - "127.0.0.1:8081:8080"   # Airflow UI, reach it through an SSH tunnel
-    # dbt runs inside each Batch here (ADR 0010); at 2 GB a full-volume Run hit the limit.
+    # dbt runs inside each Batch here; at 2 GB a full-volume Run hit the limit.
     mem_limit: 3g
     volumes:
       - ./airflow/dags:/opt/airflow/dags:ro
@@ -112,7 +112,7 @@ services:
       starrocks:
         condition: service_healthy
 
-  # The Legacy pipeline: one scheduled Python job per index (ADR 0009).
+  # The Legacy pipeline: one scheduled Python job per index.
   # Started by the Run controller once the history is loaded.
   legacy:
     build:
@@ -130,7 +130,7 @@ services:
       elasticsearch:
         condition: service_healthy
 
-  # Superset on the Gold layer (ADR 0010); each Run builds its dashboard and times it.
+  # Superset on the Gold layer; each Run builds its dashboard and times it.
   superset:
     build:
       context: .

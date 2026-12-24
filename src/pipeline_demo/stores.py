@@ -152,7 +152,7 @@ def legacy_runs() -> list[dict]:
     return [dict(zip(cols, r)) for r in _pg(f"SELECT {', '.join(cols)} FROM runs ORDER BY run_id")]
 
 
-# --- Silver against Postgres (ADR 0010) -------------------------------------
+# --- Silver against Postgres -------------------------------------
 
 def _row_text(dialect: str, columns: list[str]) -> str:
     """One row as text, formatted the same way on both databases."""

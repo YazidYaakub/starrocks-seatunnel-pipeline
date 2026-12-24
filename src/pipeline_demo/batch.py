@@ -1,10 +1,10 @@
-"""One Batch of the Modern pipeline (ADRs 0003, 0005, 0007).
+"""One Batch of the Modern pipeline.
 
 Reads every document whose last-updated time falls in
 [previous succeeded Cutoff - Overlap window, new Cutoff) from Elasticsearch and
 writes it unchanged into the Bronze layer through a SeaTunnel job submitted to
 the running SeaTunnel server, then builds the Silver layer for the same window
-with dbt, runs the dbt tests on it and refreshes the Gold layer (ADR 0010).
+with dbt, runs the dbt tests on it and refreshes the Gold layer.
 The Cutoff only advances when every step succeeds.
 """
 

@@ -2,9 +2,9 @@
 
 History: Fund prices for every Fund and day, Deposits, and Orders whose amount
 uses that day's Fund price. Live: new pending Orders arrive at a steady rate and
-earlier pending Orders later become filled or cancelled (ADR 0005).
+earlier pending Orders later become filled or cancelled.
 
-Documents are nested the way the original platform's were (ADR 0010): Orders and
+Documents are nested the way the original platform's were: Orders and
 Deposits carry an `investor` object, Orders and Fund prices a `fund` object, and
 each Order a Status history array that only ever grows and whose last entry is
 its current status.

@@ -1,5 +1,5 @@
 """Superset on the Gold layer: builds its dashboard, times its charts and saves
-one image of it (ADR 0010).
+one image of it.
 
 Superset starts with the stack. Every Run calls `build()` once Gold exists and,
 after the Benchmark, `measure()`. Everything is looked up by name before it is

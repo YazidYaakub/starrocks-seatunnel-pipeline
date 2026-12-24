@@ -1,5 +1,5 @@
 """Metabase on Postgres, the Legacy side's dashboard tool: sets it up, builds
-its dashboard, times its charts and saves one image of it (ADR 0010).
+its dashboard, times its charts and saves one image of it.
 
 As in the original setup, Metabase queries the Legacy reporting database
 directly; there is no summary layer, so each chart runs its Benchmark question

@@ -21,7 +21,7 @@ variable "location" {
 }
 
 variable "vm_size" {
-  description = "Non-burstable so CPU throttling cannot distort Benchmark timings (ADR 0008). Azure for Students grants 4 vCPUs for this family and 0 for the ARM Dpsv5 family."
+  description = "Non-burstable so CPU throttling cannot distort Benchmark timings. Azure for Students grants 4 vCPUs for this family and 0 for the ARM Dpsv5 family."
   type        = string
   default     = "Standard_D4as_v4"
 }

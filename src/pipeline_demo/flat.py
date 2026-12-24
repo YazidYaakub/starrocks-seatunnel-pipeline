@@ -1,4 +1,4 @@
-"""The flat tables both pipelines produce from nested documents (ADR 0010).
+"""The flat tables both pipelines produce from nested documents.
 
 The Legacy pipeline builds these rows in Python before loading Postgres; the
 Modern pipeline builds the same tables in the Silver layer with dbt. Nested
