@@ -1,5 +1,21 @@
 # StarRocks + SeaTunnel: rebuilding a slow analytics pipeline
 
+[![CI](https://github.com/YazidYaakub/starrocks-seatunnel-pipeline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/YazidYaakub/starrocks-seatunnel-pipeline/actions/workflows/ci.yml)
+[![Watch the replay](https://img.shields.io/badge/replay-watch_it_run-257de0)](https://yazidyaakub.github.io/starrocks-seatunnel-pipeline/)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-555555)](LICENSE)
+
+![StarRocks](https://img.shields.io/badge/StarRocks-4B5CC4)
+![Apache SeaTunnel](https://img.shields.io/badge/Apache%20SeaTunnel-3A6EA5)
+![Apache Airflow](https://img.shields.io/badge/Apache%20Airflow-017CEE?logo=apacheairflow&logoColor=white)
+![dbt](https://img.shields.io/badge/dbt-FF694B)
+![Elasticsearch](https://img.shields.io/badge/Elasticsearch-005571?logo=elasticsearch&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Apache Superset](https://img.shields.io/badge/Apache%20Superset-20A6C9?logo=apachesuperset&logoColor=white)
+![Metabase](https://img.shields.io/badge/Metabase-509EE3?logo=metabase&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker%20Compose-2496ED?logo=docker&logoColor=white)
+![Terraform](https://img.shields.io/badge/Terraform-844FBA?logo=terraform&logoColor=white)
+![Python 3.12](https://img.shields.io/badge/Python%203.12-3776AB?logo=python&logoColor=white)
+
 At a fintech, Orders, Deposits and Fund prices lived in Elasticsearch. A Python cron job copied them into a row-store database for reporting, and analytics on it were slow. I moved the pipeline to SeaTunnel Batches, scheduled by Airflow, loading StarRocks.
 
 This repo rebuilds that migration from scratch with synthetic data and runs the old and new pipelines side by side on the same stream of Orders. On the new side it adds what I would build today: Bronze, Silver and Gold layers in StarRocks, made by dbt with tests, read by Superset. Those layers, dbt and Superset are this demo's design, not a description of the original system.
