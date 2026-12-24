@@ -14,7 +14,7 @@ from pathlib import Path
 
 from pipeline_demo.volume import PUBLISHED
 
-# Version 2: nested documents, the Bronze, Silver and Gold layers, dashboards (ADR 0010).
+# Version 2: nested documents, the Bronze, Silver and Gold layers, dashboards.
 SCHEMA_VERSION = 2
 SUPPORTED_VERSIONS = {SCHEMA_VERSION}
 FLAT_TABLES = ("orders", "order_status_history", "deposits", "fund_prices")
@@ -68,7 +68,7 @@ def _check_batches(recording: dict, failures: list[str]) -> None:
 
 def _check_legacy(recording: dict, failures: list[str]) -> None:
     """Each index's Last-copied time moves only on success, and each run starts
-    from where the previous succeeded run left it (ADR 0009)."""
+    from where the previous succeeded run left it."""
     last: dict[str, str | None] = {}
     for run in recording.get("legacy_runs") or []:
         index, rid = run.get("index_name"), run.get("run_id")
@@ -137,7 +137,7 @@ def _check_drill(recording: dict, failures: list[str]) -> dict[str, list[dict]]:
 
 def _check_silver_vs_postgres(recording: dict, failures: list[str]) -> None:
     """Both pipelines flatten and split the same documents, so the Silver layer and
-    Postgres must hold identical rows (ADR 0010). Only the drill's Late documents,
+    Postgres must hold identical rows. Only the drill's Late documents,
     which are meant to differ, may be left out of the comparison."""
     comparison = recording.get("silver_vs_postgres")
     if not comparison:
@@ -222,7 +222,7 @@ def check(recording: dict) -> list[str]:
 
     if recording.get("published"):
         if recording.get("volume") != PUBLISHED.as_dict():
-            failures.append("published Recording does not use the ADR 0006 volume")
+            failures.append("published Recording does not use the published volume")
         if recording.get("kind") in ("run", "drill") and not recording.get("legacy_runs"):
             failures.append(f"published {recording['kind']} has no Legacy pipeline runs")
         if recording.get("kind") == "run":

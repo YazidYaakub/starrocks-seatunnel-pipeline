@@ -85,7 +85,7 @@ def test_stale_order_status_fails():
 
 def test_published_recording_must_use_adr_0006_volume():
     failures = mutated_run(lambda r: r.update(published=True))
-    assert any("ADR 0006" in f for f in failures)
+    assert any("published volume" in f for f in failures)
 
 
 def test_postgres_count_mismatch_fails():
@@ -161,7 +161,7 @@ def test_drill_that_did_not_complete_fails():
     assert any("did not complete" in f for f in failures)
 
 
-# --- Recording version 2: Silver against Postgres (ADR 0010) ----------------
+# --- Recording version 2: Silver against Postgres ----------------
 
 RUN_V2 = json.loads((Path(__file__).parent / "fixtures" / "run-pass.json").read_text())
 DRILL_V2 = json.loads((Path(__file__).parent / "fixtures" / "drill-pass.json").read_text())
@@ -211,7 +211,7 @@ def test_version_1_is_rejected():
     assert failures and "schema_version" in failures[0]
 
 
-# --- dbt tests per Batch (ticket 03), Gold layer (ticket 04) ------------------
+# --- dbt tests per Batch, Gold layer ------------------
 
 def _first_succeeded(r):
     return next(b for b in r["batches"] if b["outcome"] == "succeeded")
@@ -249,7 +249,7 @@ def test_gold_timing_missing_fails():
     assert any("Gold timing missing" in f for f in failures)
 
 
-# --- Dashboard load time (ticket 05) ------------------------------------------
+# --- Dashboard load time ------------------------------------------
 
 def test_run_without_superset_load_times_fails():
     failures = mutated_v2(lambda r: r.pop("dashboards"))

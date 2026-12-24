@@ -2,7 +2,7 @@
 
 ## Before the layers (2026-12-22)
 
-Measured on the Run machine (Azure Standard_D4as_v4: 4 vCPU, 16 GB) during the published Runs of 2026-12-22, at the ADR 0006 volume. Peaks come from `docker stats`, sampled every 15 s and stored in each Recording under `resources`.
+Measured on the Run machine (Azure Standard_D4as_v4: 4 vCPU, 16 GB) during the published Runs of 2026-12-22, at the published volume. Peaks come from `docker stats`, sampled every 15 s and stored in each Recording under `resources`.
 
 | Service | Limit | Peak, clean Run | Peak, Failure drill |
 |---|---|---|---|
@@ -16,9 +16,9 @@ Measured on the Run machine (Azure Standard_D4as_v4: 4 vCPU, 16 GB) during the p
 
 The base stack (Superset off) peaks under 8 GB, so it fits a 16 GB machine or Codespace with room to spare.
 
-## With the layers, dbt, Superset and Metabase (ADR 0010)
+## With the layers, dbt, Superset and Metabase
 
-Measured on 2026-12-23 in a fresh 4-core, 16 GB Codespace (the same size as the Run machine) during a full Run at the ADR 0006 volume: 3 million Orders, nested, through Bronze, Silver and Gold with dbt in every Batch, and Superset and Metabase dashboards built and timed. The Run passed the checker.
+Measured on 2026-12-23 in a fresh 4-core, 16 GB Codespace (the same size as the Run machine) during a full Run at the published volume: 3 million Orders, nested, through Bronze, Silver and Gold with dbt in every Batch, and Superset and Metabase dashboards built and timed. The Run passed the checker.
 
 | Service | Limit | Peak |
 |---|---|---|

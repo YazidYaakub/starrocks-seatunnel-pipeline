@@ -1,4 +1,4 @@
-# The Legacy pipeline: plain Python on a schedule, no orchestrator (ADR 0009).
+# The Legacy pipeline: plain Python on a schedule, no orchestrator.
 FROM python:3.12-slim
 WORKDIR /opt/pipeline-demo
 COPY pyproject.toml ./

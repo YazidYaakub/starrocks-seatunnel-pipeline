@@ -2,7 +2,7 @@
 // The Replay: plays back one Recording (recordings/*.json) written by `make run` or `make drill`.
 // Everything shown comes from the Recording; nothing is simulated.
 
-// Version 2: nested documents, the Bronze, Silver and Gold layers, dashboards (ADR 0010).
+// Version 2: nested documents, the Bronze, Silver and Gold layers, dashboards.
 const SCHEMA_VERSIONS = [2];
 const PLAY_SECONDS = 75;          // one Run plays in 75 s at 1x
 const MIN_TRAVEL = 1.4;           // a packet takes at least this long (playback seconds) to cross its wire

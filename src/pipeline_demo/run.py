@@ -185,7 +185,7 @@ def table_definitions() -> str:
 
 def history_present(volume) -> bool:
     """True if Elasticsearch already holds this volume's history in the current
-    document shape (nested since ADR 0010), so loading it again can be skipped."""
+    document shape (nested), so loading it again can be skipped."""
     expected = {"orders": volume.orders, "deposits": volume.deposits,
                 "fund_prices": volume.funds * volume.history_days}
     try:

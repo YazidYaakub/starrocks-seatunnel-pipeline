@@ -1,4 +1,4 @@
-"""Starts one Batch of the Modern pipeline every minute (ADR 0003).
+"""Starts one Batch of the Modern pipeline every minute.
 
 max_active_runs=1 means Batches never overlap; catchup=False means a slow
 Batch is followed by the next scheduled one rather than a backlog.

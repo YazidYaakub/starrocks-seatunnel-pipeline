@@ -1,7 +1,7 @@
--- Bronze layer (ADR 0010): each document as it arrived from Elasticsearch, written
+-- Bronze layer: each document as it arrived from Elasticsearch, written
 -- by SeaTunnel with no transform. Nested objects and the Status history array are
 -- kept as their raw JSON text. Primary Key tables: a re-copied document replaces
--- its earlier row (ADR 0005). The Silver layer, in the `platform` database, is
+-- its earlier row. The Silver layer, in the `platform` database, is
 -- built from these tables by dbt (see the dbt folder), and the Gold layer, in
 -- `gold`, from Silver.
 CREATE DATABASE IF NOT EXISTS bronze;
@@ -47,7 +47,7 @@ DISTRIBUTED BY HASH (price_id) BUCKETS 2
 PROPERTIES ("replication_num" = "1");
 
 -- One row per Batch. The next Batch starts from the latest succeeded Cutoff
--- minus the Overlap window (ADRs 0003, 0007); failed Batches never move it.
+-- minus the Overlap window; failed Batches never move it.
 CREATE DATABASE IF NOT EXISTS pipeline;
 
 CREATE TABLE IF NOT EXISTS pipeline.batches (

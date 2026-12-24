@@ -1,4 +1,4 @@
--- Legacy pipeline target (ADRs 0009, 0010): the Python job flattens nested
+-- Legacy pipeline target: the Python job flattens nested
 -- objects into columns and splits Status history into a child table before
 -- loading. Primary keys make a re-copied document replace its earlier row;
 -- the index on created_at is the kind a reporting database would carry for

@@ -1,7 +1,7 @@
-"""The one place data volume is set (ADR 0006).
+"""The one place data volume is set.
 
-PUBLISHED was fixed before any timing was taken. Changing it needs a new ADR
-and fresh Recordings; the checker rejects a published Recording that differs.
+PUBLISHED was fixed before any timing was taken. Changing it needs
+fresh Recordings; the checker rejects a published Recording that differs.
 """
 
 from __future__ import annotations

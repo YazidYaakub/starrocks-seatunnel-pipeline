@@ -5,7 +5,7 @@ failed and the next Batch re-reads its window (the Cutoff did not move). Then
 two Late Orders are written with last-updated times already behind the Modern
 pipeline's Cutoff: one inside the Overlap window (the next Batch catches it)
 and one outside it (missed). Both are also behind the Legacy pipeline's
-Last-copied time, which has no Overlap window, so it misses both (ADR 0009).
+Last-copied time, which has no Overlap window, so it misses both.
 """
 
 from __future__ import annotations

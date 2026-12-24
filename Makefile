@@ -37,7 +37,7 @@ replay:        ## Serve the Replay at http://localhost:8000/replay/
 clean:         ## Stop the stack and delete its data volumes
 	docker compose down -v
 
-# --- Run machine on Azure (ticket 13, ADR 0008) -----------------------------
+# --- Run machine on Azure -----------------------------
 TF        = terraform -chdir=infra/azure
 TF_VARS   = -var subscription_id=$$(az account show --query id -o tsv) \
             -var allowed_ssh_cidr=$$(curl -fsS https://api.ipify.org)/32

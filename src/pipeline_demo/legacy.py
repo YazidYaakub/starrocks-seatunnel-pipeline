@@ -1,8 +1,8 @@
-"""The Legacy pipeline (ADR 0009): one scheduled job per index.
+"""The Legacy pipeline: one scheduled job per index.
 
 Each run reads the documents whose last-updated time is strictly after that
 index's Last-copied time, flattens them (nested objects into columns, Status
-history into its child table, ADR 0010), upserts them into Postgres by ID, and
+history into its child table), upserts them into Postgres by ID, and
 saves the newest last-updated time it copied, all in one transaction. There is
 no Overlap window.
 
