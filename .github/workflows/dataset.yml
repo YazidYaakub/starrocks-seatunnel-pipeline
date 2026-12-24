@@ -1,0 +1,36 @@
+name: Publish the dataset
+
+# Rebuilds the history the recorded Run started from, checks it, and attaches it to a release.
+# Started by hand. It fails if the release already exists.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Build, check and publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Build and check
+        run: uv run --no-dev python scripts/export_dataset.py
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'NOTES'
+          The documents the [recorded Run](https://yazidyaakub.github.io/starrocks-seatunnel-pipeline/) started from: two years of history on a fictional investment platform. All of it is synthetic.
+
+          - `orders.jsonl.gz`: 3,000,000 nested Orders, each with its investor, its fund and its status history
+          - `deposits.jsonl.gz`: 300,000 Deposits
+          - `fund_prices.jsonl.gz`: 7,300 daily Fund prices
+
+          One JSON document per line, as stored in Elasticsearch. The 11,960 live Orders written during the Run are not included, because they depend on the clock.
+          NOTES
+          gh release create dataset-v1 out/dataset/*.jsonl.gz --target "$GITHUB_SHA" --title "Dataset: 3 million nested Orders" --notes-file notes.md
