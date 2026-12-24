@@ -88,6 +88,10 @@ make metabase  # rebuild the Metabase dashboard on Postgres by hand (a Run does 
 make test
 ```
 
+## Dataset
+
+**[Download the full dataset](https://github.com/YazidYaakub/starrocks-seatunnel-pipeline/releases/tag/dataset-v1)**: the 3 million nested Orders, 300,000 Deposits and 7,300 Fund prices the recorded Run started from, as compressed JSON Lines. All of it is synthetic, and under this repo's MIT licence. It is a release, not part of the repo, so cloning stays quick. You don't need it to run the demo, which makes its own data.
+
 ## What is simplified
 
 - **Data** is synthetic. No code, data or names come from the original employer.
