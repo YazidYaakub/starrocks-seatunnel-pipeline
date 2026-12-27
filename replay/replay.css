@@ -264,3 +264,11 @@ td .miss { color: var(--fail); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
+
+.back { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 var(--gutter); font-size: .9375rem; text-decoration: none; }
+.back svg { width: 1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.back:hover svg { transform: translateX(-3px); }
+@media (prefers-reduced-motion: reduce) { .back svg { transition: none; } }
+.back { margin-top: .5rem; }
+.back + .stage { margin-top: .5rem; min-height: min(760px, calc(100svh - 4.25rem)); }
+@media (max-width: 960px) { .back + .stage { min-height: 0; } }
